@@ -9,6 +9,8 @@ import fr.entreprise.maintenance.features.identity.publicapi.IdentitySession;
 import fr.entreprise.maintenance.features.identity.publicapi.RegistrationAccounts;
 import fr.entreprise.maintenance.features.notifications.publicapi.MailOutbox;
 import fr.entreprise.maintenance.features.technicians.domain.TechnicianAdmissions;
+import fr.entreprise.maintenance.features.technicians.domain.TechnicianCv;
+import fr.entreprise.maintenance.features.technicians.domain.TechnicianCvFile;
 import fr.entreprise.maintenance.features.technicians.domain.TechnicianDossier;
 import fr.entreprise.maintenance.features.technicians.domain.TechnicianFailure;
 import fr.entreprise.maintenance.features.technicians.domain.TechnicianProfile;
@@ -57,6 +59,23 @@ public class TechnicianOnboardingService implements fr.entreprise.maintenance.fe
             return store.save(dossier,profile,actor.userId(),clock.instant());
         });
     }
+    public TechnicianDossier uploadCv(IdentitySession actor,AdmissionIdentity.Channel channel,byte[] content,String fileName,String contentType,long expected) {
+        if (contentType!=null && !contentType.isBlank() && !contentType.equalsIgnoreCase("application/pdf")
+                && !contentType.equalsIgnoreCase("application/octet-stream")) {
+            throw new TechnicianFailure(TechnicianFailure.Code.TECHNICIAN_CV_INVALID);
+        }
+        TechnicianCv cv=TechnicianCv.inspect(content,fileName,clock.instant());
+        return tx.execute(status -> {
+            identity.applicant(actor,channel,AdmissionIdentity.Role.TECHNICIAN,false);
+            var dossier=store.own(actor.userId()); dossier.expect(expected); dossier.editable();
+            var next=store.saveCv(dossier,cv,content,actor.userId(),clock.instant());
+            audit.record(SecurityAudit.Action.TECHNICIAN_CV_UPLOADED,actor.userId(),dossier.dossierId());
+            return next;
+        });
+    }
+    public TechnicianCvFile cv(IdentitySession actor,UUID id) {
+        return tx.execute(status -> { UUID owner=store.owner(id); identity.administrator(actor,owner); return store.cv(id); });
+    }
     public CommandReceipts.Result submit(IdentitySession actor,AdmissionIdentity.Channel channel,long expected,String key) {
         return tx.execute(status -> {
             identity.applicant(actor,channel,AdmissionIdentity.Role.TECHNICIAN,true);
@@ -89,7 +108,8 @@ public class TechnicianOnboardingService implements fr.entreprise.maintenance.fe
             identity.checkAdministrator(actor); UUID user=store.owner(id); identity.administrator(actor,user);
             var dossier=store.lock(id); dossier.expect(expected); dossier.decidable(decision);
             String email=identity.applicantEmail(user,AdmissionIdentity.Role.TECHNICIAN);
-            if (decision==TechnicianDossier.Decision.REJECTED) { identity.rejectApplicant(user,AdmissionIdentity.Role.TECHNICIAN); }
+            if (decision==TechnicianDossier.Decision.APPROVED) { identity.approveTechnician(user); }
+            else if (decision==TechnicianDossier.Decision.REJECTED) { identity.rejectApplicant(user,AdmissionIdentity.Role.TECHNICIAN); }
             var next=store.transition(dossier,TechnicianDossier.State.valueOf(decision.name()),actor.userId(),checked,clock.instant());
             mail.enqueue(email,"Votre dossier technicien a été examiné","Une décision est disponible pour votre dossier technicien : "+decision.name()+". Consultez l'application ou contactez l'opérateur.",clock.instant().plusSeconds(86400));
             audit.record(SecurityAudit.Action.TECHNICIAN_DOSSIER_DECIDED,actor.userId(),id); return next;

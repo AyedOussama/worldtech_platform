@@ -154,10 +154,11 @@ public class IdentityWebSecurityConfiguration {
                         .requestMatchers(HttpMethod.GET,"/api/web/v1/onboarding/client","/api/web/v1/onboarding/client/history",
                                 "/api/web/v1/onboarding/technician","/api/web/v1/onboarding/technician/history").hasAuthority("IDENTITY_READ")
                         .requestMatchers(HttpMethod.POST,"/api/web/v1/onboarding/client/accept-invitation","/api/web/v1/onboarding/client/profile","/api/web/v1/onboarding/client/submit",
-                                "/api/web/v1/onboarding/technician/start","/api/web/v1/onboarding/technician/profile","/api/web/v1/onboarding/technician/submit").hasAuthority("IDENTITY_READ")
+                                "/api/web/v1/onboarding/technician/start","/api/web/v1/onboarding/technician/profile","/api/web/v1/onboarding/technician/cv","/api/web/v1/onboarding/technician/submit").hasAuthority("IDENTITY_READ")
                         .requestMatchers(HttpMethod.GET,"/api/web/v1/admin/client-invitations/{id}","/api/web/v1/admin/onboardings/clients",
                                 "/api/web/v1/admin/onboardings/clients/{id}","/api/web/v1/admin/onboardings/clients/{id}/history","/api/web/v1/admin/onboardings/technicians",
-                                "/api/web/v1/admin/onboardings/technicians/{id}","/api/web/v1/admin/onboardings/technicians/{id}/history").hasRole("ADMIN")
+                                "/api/web/v1/admin/onboardings/technicians/{id}","/api/web/v1/admin/onboardings/technicians/{id}/history",
+                                "/api/web/v1/admin/onboardings/technicians/{id}/cv").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST,"/api/web/v1/admin/client-invitations","/api/web/v1/admin/client-invitations/{id}/resend",
                                 "/api/web/v1/admin/onboardings/clients/{id}/approve","/api/web/v1/admin/onboardings/clients/{id}/reject","/api/web/v1/admin/onboardings/clients/{id}/request-information",
                                 "/api/web/v1/admin/onboardings/technicians/{id}/approve","/api/web/v1/admin/onboardings/technicians/{id}/reject","/api/web/v1/admin/onboardings/technicians/{id}/request-information").hasRole("ADMIN")

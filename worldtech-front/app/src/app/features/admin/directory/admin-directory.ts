@@ -9,6 +9,7 @@ const DATE_FORMAT = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', time
 const ACTION_LABELS: Record<string, string> = {
   CREATED: 'Dossier créé',
   DRAFT_SAVED: 'Brouillon enregistré',
+  CV_UPLOADED: 'CV téléversé',
   SUBMITTED: 'Dossier soumis',
   NEEDS_INFORMATION: 'Complément demandé',
   APPROVED: 'Dossier validé',
@@ -75,8 +76,14 @@ export function radiusLabel(radius: number | null | undefined): string {
   return radius == null ? 'Non renseigné' : `${radius} km`;
 }
 
-export function documentsLabel(status: string): string {
-  return status === 'REQUIRED_NOT_AVAILABLE' ? 'Non disponibles dans ce lot' : status;
+export function documentsLabel(status: 'MISSING' | 'PROVIDED'): string {
+  return status === 'PROVIDED' ? 'CV PDF fourni' : 'CV PDF manquant';
+}
+
+export function fileSizeLabel(bytes: number): string {
+  if (bytes < 1024) return `${bytes} o`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} Ko`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} Mo`;
 }
 
 function failureOf(error: unknown): Partial<ApiFailure> | null {
@@ -91,5 +98,19 @@ export function directoryFailureMessage(error: unknown): string {
     case 404: return 'Le dossier demandé est introuvable.';
     case 429: return 'Trop de requêtes. Attendez avant de réessayer.';
     default: return 'Les données sont temporairement indisponibles. Réessayez.';
+  }
+}
+
+export function technicianDecisionFailureMessage(error: unknown): string {
+  switch (failureOf(error)?.status) {
+    case 0: return 'Le service est injoignable. La décision n’a pas été enregistrée.';
+    case 400: return 'Le motif est invalide. Corrigez-le puis réessayez.';
+    case 401: return 'La session a expiré. Reconnectez-vous.';
+    case 403: return 'Accès refusé. La session ADMIN ou sa preuve MFA n’est plus valide.';
+    case 404: return 'Le dossier demandé est introuvable.';
+    case 409: return 'Le dossier ou le compte n’est plus dans un état permettant cette décision.';
+    case 412: return 'Le dossier a changé depuis son ouverture. Actualisez puis recommencez.';
+    case 429: return 'Trop de requêtes. Attendez avant de réessayer.';
+    default: return 'La décision n’a pas pu être enregistrée. Réessayez.';
   }
 }

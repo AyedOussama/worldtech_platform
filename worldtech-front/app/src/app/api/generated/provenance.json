@@ -1,7 +1,7 @@
 {
   "generator": "@hey-api/openapi-ts@0.97.0",
   "source": "../backend/openapi/maintenance-api.json",
-  "sourceSha256": "9dbd15ebdff3f17e2ed6a3ba2dd943f7707b31b4f8b886bca74d195fcd34dbfe",
+  "sourceSha256": "18a97da5ba8d9ecba0889cc37aa98ecc0175109d71180775f5897e2bb296ca72",
   "openapi": "3.1.0",
-  "apiVersion": "0.7.0"
+  "apiVersion": "0.9.0"
 }

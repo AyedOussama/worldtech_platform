@@ -1,6 +1,8 @@
+import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { LucideRefreshCw } from '@lucide/angular';
 import { forkJoin } from 'rxjs';
 import { finalize } from 'rxjs/operators';
@@ -16,14 +18,39 @@ import {
   directoryFailureMessage,
   documentsLabel,
   dossierReference,
+  fileSizeLabel,
   formatDateTime,
   radiusLabel,
   sortAdmissions,
+  technicianDecisionFailureMessage,
   technicianDisplayName,
 } from '../directory/admin-directory';
-import { AdminDirectoryApi, type TechnicianAdmissionDetail } from '../directory/admin-directory-api';
+import { AdmissionDecisionDialog, type AdmissionDecisionDialogData } from '../directory/admission-decision-dialog';
+import {
+  AdminDirectoryApi,
+  type TechnicianAdmissionDetail,
+  type TechnicianDecision,
+} from '../directory/admin-directory-api';
 
 type TechnicianFilter = 'PENDING' | 'APPROVED';
+
+const DECISION_CONFIG: Record<TechnicianDecision, AdmissionDecisionDialogData> = {
+  approve: {
+    title: 'Valider ce technicien',
+    message: 'Le compte sera activé et pourra découvrir les missions correspondant à son rayon et à ses compétences. Téléchargez et relisez le CV PDF avant de confirmer.',
+    confirmLabel: 'Valider le technicien',
+  },
+  'request-information': {
+    title: 'Demander un complément',
+    message: 'Le technicien recevra ce motif et pourra corriger son dossier avant une nouvelle soumission.',
+    confirmLabel: 'Demander le complément',
+  },
+  reject: {
+    title: 'Refuser ce dossier',
+    message: 'Le dossier sera refusé. Indiquez un motif clair et factuel.',
+    confirmLabel: 'Refuser le dossier',
+  },
+};
 
 @Component({
   selector: 'wt-admin-technicians-page',
@@ -33,7 +60,9 @@ type TechnicianFilter = 'PENDING' | 'APPROVED';
 })
 export class AdminTechniciansPage {
   private readonly api = inject(AdminDirectoryApi);
+  private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly document = inject(DOCUMENT);
 
   protected readonly filter = signal<TechnicianFilter>('PENDING');
   protected readonly pending = signal<readonly AdmissionSummary[]>([]);
@@ -43,7 +72,10 @@ export class AdminTechniciansPage {
   protected readonly history = signal<readonly AdminAdmissionHistoryEvent[]>([]);
   protected readonly loading = signal(false);
   protected readonly detailLoading = signal(false);
+  protected readonly decisionBusy = signal(false);
+  protected readonly downloadingCv = signal(false);
   protected readonly error = signal('');
+  protected readonly decisionError = signal('');
 
   protected readonly formatDateTime = formatDateTime;
   protected readonly dossierReference = dossierReference;
@@ -52,6 +84,7 @@ export class AdminTechniciansPage {
   protected readonly actionLabel = admissionActionLabel;
   protected readonly technicianName = technicianDisplayName;
   protected readonly documentsLabel = documentsLabel;
+  protected readonly formatFileSize = fileSizeLabel;
   protected readonly radiusLabel = radiusLabel;
 
   protected readonly list = computed(() => this.filter() === 'PENDING' ? this.pending() : this.approved());
@@ -77,6 +110,7 @@ export class AdminTechniciansPage {
     this.detail.set(null);
     this.history.set([]);
     this.error.set('');
+    this.decisionError.set('');
     this.detailLoading.set(true);
     forkJoin({
       detail: this.api.technicianDetail(item.dossierId),
@@ -90,6 +124,55 @@ export class AdminTechniciansPage {
         this.history.set(history);
       },
       error: (error: unknown) => this.error.set(directoryFailureMessage(error)),
+    });
+  }
+
+  protected downloadCv(): void {
+    const current = this.detail();
+    if (!current?.dossier.cv || this.downloadingCv()) return;
+    this.error.set('');
+    this.downloadingCv.set(true);
+    this.api.downloadTechnicianCv(current.dossier.dossierId).pipe(
+      finalize(() => this.downloadingCv.set(false)),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        const link = this.document.createElement('a');
+        link.href = url;
+        link.download = current.dossier.cv?.fileName ?? 'cv.pdf';
+        link.click();
+        URL.revokeObjectURL(url);
+      },
+      error: (error: unknown) => this.error.set(directoryFailureMessage(error)),
+    });
+  }
+
+  protected decide(decision: TechnicianDecision): void {
+    const current = this.detail();
+    if (!current || current.dossier.state !== 'SUBMITTED' || this.decisionBusy()) return;
+    this.decisionError.set('');
+    this.dialog.open<AdmissionDecisionDialog, AdmissionDecisionDialogData, string | null>(AdmissionDecisionDialog, {
+      data: DECISION_CONFIG[decision],
+      width: '520px',
+      maxWidth: '92vw',
+      restoreFocus: true,
+    }).afterClosed().pipe(
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe((reason) => {
+      if (reason) this.submitDecision(current, decision, reason);
+    });
+  }
+
+  private submitDecision(current: TechnicianAdmissionDetail, decision: TechnicianDecision, reason: string): void {
+    this.decisionBusy.set(true);
+    this.decisionError.set('');
+    this.api.decideTechnician(current.dossier.dossierId, decision, reason, current.dossier.version).pipe(
+      finalize(() => this.decisionBusy.set(false)),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: () => this.reload(),
+      error: (error: unknown) => this.decisionError.set(technicianDecisionFailureMessage(error)),
     });
   }
 
@@ -115,5 +198,6 @@ export class AdminTechniciansPage {
     this.selectedId.set('');
     this.detail.set(null);
     this.history.set([]);
+    this.decisionError.set('');
   }
 }

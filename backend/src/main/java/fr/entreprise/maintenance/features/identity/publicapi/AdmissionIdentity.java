@@ -14,6 +14,7 @@ public interface AdmissionIdentity {
     void administrator(IdentitySession session, UUID targetUser);
     void checkAdministrator(IdentitySession session);
     void approveClient(UUID user);
+    void approveTechnician(UUID user);
     void rejectApplicant(UUID user, Role role);
     String applicantEmail(UUID user, Role role);
     String normalizeEmail(String email);

@@ -13,6 +13,8 @@ public interface TechnicianAdmissions {
     UUID owner(UUID dossier);
     TechnicianDossier lock(UUID dossier);
     TechnicianDossier save(TechnicianDossier dossier, TechnicianProfile profile, UUID actor, Instant now);
+    TechnicianDossier saveCv(TechnicianDossier dossier, TechnicianCv cv, byte[] content, UUID actor, Instant now);
+    TechnicianCvFile cv(UUID dossier);
     TechnicianDossier transition(TechnicianDossier dossier, TechnicianDossier.State next, UUID actor, String reason, Instant now);
     List<TechnicianDossier> review(long offset, int limit, TechnicianDossier.State state);
     List<History> history(UUID dossier, long after, int size);

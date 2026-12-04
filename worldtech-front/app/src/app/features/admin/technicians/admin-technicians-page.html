@@ -67,6 +67,19 @@
         <div><dt>Téléphone</dt><dd>{{ current.dossier.profile.phone || 'Non renseigné' }}</dd></div>
         <div><dt>Ville de base</dt><dd>{{ current.dossier.profile.baseCity || 'Non renseignée' }}</dd></div>
         <div><dt>Rayon d’intervention</dt><dd>{{ radiusLabel(current.dossier.profile.radiusKm) }}</dd></div>
+        <div>
+          <dt>CV</dt>
+          <dd>
+            @if (current.dossier.cv; as cv) {
+              <button matButton type="button" class="cv-download" [disabled]="downloadingCv()" (click)="downloadCv()">
+                Télécharger {{ cv.fileName }}
+              </button>
+              <span class="cv-meta">{{ formatFileSize(cv.sizeBytes) }} · téléversé le {{ formatDateTime(cv.uploadedAt) }}</span>
+            } @else {
+              Non fourni
+            }
+          </dd>
+        </div>
       </dl>
 
       <section class="detail-block" aria-labelledby="technician-skills-title">
@@ -80,7 +93,25 @@
         }
       </section>
 
-      <p class="note">Justificatifs : {{ documentsLabel(current.dossier.documentsStatus) }}. La validation des justificatifs reste une étape administrative distincte.</p>
+      <p class="note">CV : {{ documentsLabel(current.dossier.documentsStatus) }}. PDF privé à relire avant validation ; aucun antivirus n’est encore disponible.</p>
+
+      @if (current.dossier.state === 'SUBMITTED') {
+        <section class="decision-block" aria-labelledby="technician-decision-title">
+          <div class="section-heading">
+            <div>
+              <h3 id="technician-decision-title">Décision administrative</h3>
+              <p>La validation active le compte et ouvre la découverte des missions.</p>
+            </div>
+          </div>
+          <div class="decision-actions">
+            <button matButton="filled" type="button" [disabled]="decisionBusy()" (click)="decide('approve')">Valider le technicien</button>
+            <button matButton="outlined" type="button" [disabled]="decisionBusy()" (click)="decide('request-information')">Demander un complément</button>
+            <button matButton type="button" [disabled]="decisionBusy()" (click)="decide('reject')">Refuser</button>
+          </div>
+          @if (decisionBusy()) { <p class="decision-status" role="status">Enregistrement de la décision…</p> }
+          @if (decisionError()) { <p class="feedback feedback-error" role="alert">{{ decisionError() }}</p> }
+        </section>
+      }
 
       <section class="history-block" aria-labelledby="technician-history-title">
         <div class="section-heading"><div><h3 id="technician-history-title">Historique</h3><p>{{ history().length }} événement(s)</p></div></div>

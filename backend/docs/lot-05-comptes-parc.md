@@ -48,4 +48,4 @@ Attributs d'équipement v1 : objet plat, 20 clés maximum `[A-Za-z][A-Za-z0-9_-]
 
 Fixtures d'identités/dossiers synthétiques approuvés pour isoler comptes/parc ; l'admission HTTP du lot 04 reste dans la suite globale. Aucun frontend, déploiement, email externe, migration Compose persistante, contrat commercial, ticket, finance, géocodage, découverte technicien, upload ou suppression définitive. Rétention/purge et consultation des historiques métier complets restent à leurs lots.
 
-Approbation technicien bloquée sans pièces contrôlées au lot 09 ; Google désactivé. Risques d'images du lot 02 et conditions de production non résolus. Suite possible : lot 06, après arbitrages de son contrat financier/SLA, sans démarrage automatique.
+À la date de ce lot, l'approbation technicien était bloquée sans pièces contrôlées ; la révision du lot 04 du 01/12/2026 l'a remplacée par un lien CV HTTPS relu et une décision ADMIN, puis celle du 02/12/2026 par un CV PDF téléversé/relu, sans antivirus. Google désactivé. Risques d'images du lot 02 et conditions de production non résolus. Suite possible : lot 06, après arbitrages de son contrat financier/SLA, sans démarrage automatique.

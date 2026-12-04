@@ -76,7 +76,15 @@ public class JdbcAdmissionIdentity implements AdmissionIdentity {
     @Override @Transactional(propagation = Propagation.MANDATORY)
     public void approveClient(UUID user) {
         // ACTIVE is global: never activate an additional role through a client decision.
-        applicantEmail(user, Role.CLIENT);
+        activate(user, Role.CLIENT);
+    }
+    @Override @Transactional(propagation = Propagation.MANDATORY)
+    public void approveTechnician(UUID user) {
+        // ACTIVE is global: require a verified, exclusive TECHNICIAN applicant before activation.
+        activate(user, Role.TECHNICIAN);
+    }
+    private void activate(UUID user, Role role) {
+        applicantEmail(user, role);
         jdbc.update("UPDATE app.app_user SET status='ACTIVE',updated_at=? WHERE user_id=?", Timestamp.from(clock.instant()), user);
         // No version bump: current sessions load the new status on their next request.
     }

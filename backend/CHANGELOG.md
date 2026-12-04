@@ -1,5 +1,21 @@
 # Historique des révisions
 
+## Révision du lot 04 — 02 décembre 2026 (CV PDF téléversé)
+
+- Le lien `cvUrl` est remplacé par un CV PDF téléversé (multipart, 5 Mo maximum, signature `%PDF-` et marqueur `%%EOF`, nom normalisé, SHA-256). Le contenu privé est stocké dans PostgreSQL (`bytea`), jamais exposé par une URL publique.
+- `POST /api/{web,mobile}/v1/onboarding/technician/cv` et `GET /api/web/v1/admin/onboardings/technicians/{id}/cv` (ADMIN, session/MFA, no-store, nosniff, Content-Disposition) ; `documentsStatus` reflète la présence du PDF et le dossier expose ses métadonnées.
+- V20 additive : métadonnées et `bytea` séparés, contraintes de taille/hash, droits SQL, retrait de `cv_url` et ajout de l'action d'historique `CV_UPLOADED` ; V19 reste inchangée.
+- Soumission et approbation exigent un CV PDF ; l'ADMIN le télécharge avant décision. Aucun antivirus ou scan automatique n'est disponible : le téléchargement ADMIN avant scan est accepté et documenté, avec revue humaine.
+- OpenAPI 0.9.0 ; frontend Angular (téléchargement ADMIN, métadonnées) et Flutter (sélection/upload PDF) adaptés. [Preuves et limites](docs/preuves/lot-04-verifications.md).
+
+## Révision du lot 04 — 01 décembre 2026
+
+- Profil technicien complété par `cvUrl` HTTPS obligatoire (500 caractères maximum) ; `documentsStatus` expose `MISSING`/`PROVIDED` selon la présence du lien. Aucun upload, stockage privé, antivirus ou statut CLEAN n'est ajouté.
+- Approbation ADMIN d'un dossier technicien `SUBMITTED` autorisée après revue humaine du lien CV ; elle active l'identité/rôle et notifie le demandeur. L'ancien refus `TECHNICIAN_DOCUMENTS_REQUIRED` et ses contraintes SQL sont remplacés.
+- V19 additive ajoute `cv_url` au dossier/historique, contrôle le préfixe HTTPS et retire `technician_evidence_required`/`technician_evidence_history_required`.
+- Frontend admin : dialogue de décision motivée, lien CV et actions valider/demander un complément/refuser. Mobile : écran profil, sauvegarde/soumission versionnées et idempotentes.
+- OpenAPI 0.8.0 ; **324 tests Java (158 Surefire + 166 Failsafe)**, 39 tests Flutter et 92 tests Angular réussis localement. [Preuves et limites](docs/preuves/lot-04-verifications.md).
+
 ## Lot 06 — 02 novembre 2026
 
 - Contrats ADMIN par révisions immuables, couverture de sites entiers/équipements sélectionnés et validité [début,fin) ; projection CLIENT pour un seul site, sans notes internes/autres sites.

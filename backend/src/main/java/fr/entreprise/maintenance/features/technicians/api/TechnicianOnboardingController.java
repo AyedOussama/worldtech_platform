@@ -1,5 +1,7 @@
 package fr.entreprise.maintenance.features.technicians.api;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -17,6 +19,9 @@ import fr.entreprise.maintenance.features.technicians.domain.TechnicianFailure;
 import fr.entreprise.maintenance.features.technicians.domain.TechnicianProfile;
 import fr.entreprise.maintenance.shared.idempotency.CommandReceipts;
 import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,7 +30,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 public class TechnicianOnboardingController {
@@ -44,6 +51,14 @@ public class TechnicianOnboardingController {
     @PostMapping({"/api/web/v1/onboarding/technician/profile","/api/mobile/v1/onboarding/technician/profile"})
     public ResponseEntity<DossierView> save(@AuthenticationPrincipal IdentitySession actor,@Valid @RequestBody ProfileBody body,@RequestHeader("If-Match") String expected,HttpServletRequest request) {
         return view(technicians.save(actor,channel(request),body.profile(),version(expected)));
+    }
+    @PostMapping({"/api/web/v1/onboarding/technician/cv","/api/mobile/v1/onboarding/technician/cv"})
+    public ResponseEntity<DossierView> uploadCv(@AuthenticationPrincipal IdentitySession actor,@RequestHeader("If-Match") String expected,
+            @RequestPart("file") MultipartFile file,HttpServletRequest request) {
+        byte[] content;
+        try { content=file.getBytes(); }
+        catch (IOException failure) { throw new TechnicianFailure(TechnicianFailure.Code.TECHNICIAN_CV_INVALID); }
+        return view(technicians.uploadCv(actor,channel(request),content,file.getOriginalFilename(),file.getContentType(),version(expected)));
     }
     @PostMapping({"/api/web/v1/onboarding/technician/submit","/api/mobile/v1/onboarding/technician/submit"})
     public ResponseEntity<CommandReceipts.Result> submit(@AuthenticationPrincipal IdentitySession actor,@RequestHeader("If-Match") String expected,@RequestHeader("Idempotency-Key") String key,HttpServletRequest request) {
@@ -69,6 +84,14 @@ public class TechnicianOnboardingController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(technicians.history(actor,id,after,size).stream()
                 .map(h -> new AdminHistoryView(h.revision(),h.actorUserId(),h.action(),h.reason(),h.occurredAt())).toList());
     }
+    @GetMapping("/api/web/v1/admin/onboardings/technicians/{id}/cv")
+    public ResponseEntity<byte[]> cv(@AuthenticationPrincipal IdentitySession actor,@PathVariable UUID id) {
+        var file=technicians.cv(actor,id); var metadata=file.metadata();
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .header(HttpHeaders.CONTENT_DISPOSITION,ContentDisposition.attachment().filename(metadata.fileName(),StandardCharsets.UTF_8).build().toString())
+                .header("X-Content-Type-Options","nosniff")
+                .contentType(MediaType.APPLICATION_PDF).contentLength(metadata.sizeBytes()).body(file.content());
+    }
     @PostMapping("/api/web/v1/admin/onboardings/technicians/{id}/approve")
     public ResponseEntity<DossierView> approve(@AuthenticationPrincipal IdentitySession actor,@PathVariable UUID id,@RequestHeader("If-Match") String expected,@Valid @RequestBody DecisionBody body) {
         return view(technicians.decide(actor,id,version(expected),TechnicianDossier.Decision.APPROVED,body.reason()));
@@ -83,7 +106,9 @@ public class TechnicianOnboardingController {
     }
     private static ResponseEntity<DossierView> view(TechnicianDossier d) { return ResponseEntity.ok().cacheControl(CacheControl.noStore()).eTag(tag(d.version())).body(dossier(d)); }
     private static DossierView dossier(TechnicianDossier d) {
-        var p=d.profile(); return new DossierView(d.dossierId(),d.state().name(),d.version(),new ProfileBody(p.firstName(),p.lastName(),p.phone(),p.baseCity(),p.radiusKm(),p.declaredSkills()),"REQUIRED_NOT_AVAILABLE");
+        var p=d.profile(); var cv=d.cv();
+        return new DossierView(d.dossierId(),d.state().name(),d.version(),new ProfileBody(p.firstName(),p.lastName(),p.phone(),p.baseCity(),p.radiusKm(),p.declaredSkills()),
+                cv==null ? "MISSING" : "PROVIDED",cv==null ? null : new CvView(cv.fileName(),cv.sizeBytes(),cv.sha256(),cv.uploadedAt()));
     }
     private static ResponseEntity<List<HistoryView>> history(List<TechnicianAdmissions.History> events) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(events.stream().map(h -> new HistoryView(h.revision(),h.action(),h.reason(),h.occurredAt())).toList());
@@ -101,7 +126,8 @@ public class TechnicianOnboardingController {
         @Override public String toString() { return "ProfileBody[redacted]"; }
     }
     public record DecisionBody(@NotNull @Size(min=1,max=1000) String reason) { @Override public String toString() { return "DecisionBody[redacted]"; } }
-    public record DossierView(UUID dossierId,String state,long version,ProfileBody profile,String documentsStatus) { }
+    public record CvView(String fileName,long sizeBytes,String sha256,Instant uploadedAt) { @Override public String toString() { return "CvView[redacted]"; } }
+    public record DossierView(UUID dossierId,String state,long version,ProfileBody profile,String documentsStatus,CvView cv) { }
     public record SummaryView(UUID dossierId,String state,long version,Instant createdAt) { }
     public record AdminView(UUID userId,DossierView dossier) { }
     public record HistoryView(long revision,String action,String reason,Instant occurredAt) { @Override public String toString() { return "HistoryView[redacted]"; } }

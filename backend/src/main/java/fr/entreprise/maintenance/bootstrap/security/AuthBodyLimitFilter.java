@@ -29,6 +29,9 @@ public class AuthBodyLimitFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         String path = request.getRequestURI();
+        boolean cvUpload=path.equals("/api/web/v1/onboarding/technician/cv") || path.equals("/api/mobile/v1/onboarding/technician/cv");
+        // Multipart parts must stay on the container request; the 5 MB limit is enforced by the multipart config and the domain.
+        if (cvUpload) { chain.doFilter(request, response); return; }
         boolean onboarding=path.startsWith("/api/web/v1/onboarding/") || path.startsWith("/api/mobile/v1/onboarding/") || path.startsWith("/api/web/v1/admin/") || path.startsWith("/api/web/v1/client/accounts/");
         if (!(path.startsWith("/api/web/v1/auth/") || path.startsWith("/api/mobile/v1/auth/") || onboarding)
                 || java.util.Set.of("GET", "HEAD", "OPTIONS").contains(request.getMethod())) {

@@ -2,7 +2,7 @@
 
 02 novembre 2026. La validation du pack doit être distinguée de celle du backend et de son approbation de production.
 
-## État actuel après les lots 01–06 (recette locale)
+## État actuel après les lots 01–07 (recette locale)
 
 - Compilation/tests Java 25 et démarrage Spring Boot exécutés ; migrations et privilèges testés sur PostgreSQL/PostGIS réels, pas H2.
 - Digests téléchargés, Compose validé et services DB/Mailpit sains sur loopback ; neuf secrets persistants hors OneDrive, ACL Windows contrôlées.
@@ -12,9 +12,9 @@
 - Invitations/dossiers du lot 04 conservés, avec [leurs preuves historiques de 212 tests Java + 6 Python](docs/preuves/lot-04-verifications.md).
 - Lot 05 conservé : comptes/membres/parc cloisonnés et [preuves historiques de 243 tests Java + 6 Python](docs/preuves/lot-05-verifications.md).
 - Lot 06 : **138 Surefire + 155 Failsafe = 293 tests Java**, zéro échec/erreur/skip à **10:54:23 le 02/11/2026** ; six Python réussis. Contrats/calendriers immuables, tickets par site, forfaits CLIENT facultatifs HT/EUR, états/public-interne, concurrence réelle et révocation au rejeu. [Contrat](docs/lot-06-contrats-tickets.md), [preuves courantes](docs/preuves/lot-06-verifications.md). V14–V16 additives, montées depuis V7/V11/V13 ; POM et V1–V13 inchangés, volume Compose non migré.
-- Approbation client disponible ; **approbation technicien bloquée sans justificatifs contrôlés**. Formulaires confirmés ; pièces exactes à préciser et chaîne privée/antivirus du lot 09 absente. Les cumuls CLIENT+TECHNICIAN ne peuvent pas contourner ce blocage par une décision client.
-- OpenAPI courant 0.6.0 : **117 chemins/83 schémas**, validation indépendante et inventaire GET/POST/PUT/PATCH testés. Google/OIDC local uniquement, jamais fournisseur réel déduit du double. Aucun scan dépendances/images renouvelé.
-- Non exécutés : frontends, Google réel, documents/bucket Garage, missions/affectations, calculs d'échéances/alertes/statistiques SLA, livraison complète des événements, charge cible, TLS/proxy/staging, restauration, revue indépendante et pentest. CI distante et nouvelle image lot 06 non lancées. Constats critiques/élevés et patch Temurin toujours bloquants pour la production.
+- Approbation client disponible ; **approbation technicien autorisée avec un CV PDF téléversé et relu par ADMIN** (révision du 02/12/2026). Le PDF est stocké en `bytea` PostgreSQL, limité à 5 Mo et validé par signature/marqueur/SHA-256. Aucun antivirus ni scan automatique n'est livré : le téléchargement ADMIN avant scan est accepté, les pièces et leur chaîne de contrôle restent à compléter au lot 09. Les cumuls CLIENT+TECHNICIAN restent refusés sans conversion implicite.
+- OpenAPI courant 0.9.0 : **125 chemins/143 opérations/95 schémas**, validation indépendante et inventaire GET/POST/PUT/PATCH testés ; CV PDF multipart et téléchargement ADMIN privé documentés. Google/OIDC local uniquement, jamais fournisseur réel déduit du double. Aucun scan dépendances/images renouvelé.
+- Non exécutés : E2E frontends/appareil réel, Google réel, documents/bucket Garage hors CV PDF, missions/affectations, calculs d'échéances/alertes/statistiques SLA, livraison complète des événements, charge cible, TLS/proxy/staging, restauration, revue indépendante et pentest. CI distante et nouvelle image lot 06 non lancées. Constats critiques/élevés et patch Temurin toujours bloquants pour la production.
 
 Commandes : `mvnw verify` (Docker requis), `python -B -m unittest discover -s scripts/tests -v`, `python -B scripts/validate-pack.py` (PyYAML requis). Windows : `MAINT_BASH` peut désigner Git Bash pour la validation syntaxique Bash. [Procédure de démarrage](README-dev.md).
 

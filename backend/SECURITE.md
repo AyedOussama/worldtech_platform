@@ -2,7 +2,7 @@
 
 État initial : **conçu, non implémenté et non audité**. Le pack fournit des documents et des références, pas une application dont la résistance aurait été démontrée. Aucun outil ou choix technologique ne prouve seul l'absence de vulnérabilité.
 
-Suivi au 02/11/2026 : socle, identité/admission/parc et contrats/tickets par site vérifiés localement ; [preuves courantes du lot 06](docs/preuves/lot-06-verifications.md). Approbation technicien toujours bloquée sans pièces contrôlées (09). Google réel, missions/documents, exploitation SLA, charge, revue indépendante et pentest non vérifiés. L'état initial ci-dessus est historique, pas une déclaration de conformité actuelle.
+Suivi au 02/12/2026 : socle, identité/admission/parc et contrats/tickets par site vérifiés localement ; [preuves du lot 04](docs/preuves/lot-04-verifications.md). Approbation technicien avec CV PDF téléversé, stocké en `bytea` et relu par ADMIN ; aucun antivirus ni scan automatique (09). Le téléchargement ADMIN avant scan est explicitement accepté pour cette étape et documenté comme risque résiduel. Google réel, missions/documents, exploitation SLA, charge, revue indépendante et pentest non vérifiés. L'état initial ci-dessus est historique, pas une déclaration de conformité actuelle.
 
 Référence de travail : OWASP ASVS 5.0.0, objectif niveau 2 pour web/API ; exigences mobiles complémentaires à examiner avec OWASP MASVS. L'équipe doit construire la correspondance avec les exigences applicables et justifier les exclusions. Les identifiants SEC-xx ci-dessous sont internes au projet, pas des numéros ASVS ni une attestation de conformité.
 
@@ -28,7 +28,7 @@ Toutes les lignes ont l'état initial « à implémenter/vérifier ». Pour chac
 | SEC-10 | MFA ADMIN sur tous les chemins et récupération maîtrisée | Password/Google/API directe/reset/handoff ne contournent pas MFA ; rejeu TOTP et code de récupération refusés |
 | SEC-11 | Google OIDC et liaison sûre | Mauvais issuer/audience/signature/nonce/state, email identique sans preuve, identité déjà liée et unlink sans alternative |
 | SEC-12 | Retour mobile sans jeton en URL | Code de remise volé sans verifier, rejeu, expiration, substitution de transaction/destination et absence de fuite dans logs |
-| SEC-13 | Documents privés et quarantaine | Hors périmètre, faux MIME, fichier trop gros, contenu malveillant, scanner indisponible, upload incomplet et URL expirée |
+| SEC-13 | Documents privés et quarantaine | CV PDF : faux MIME/signature, fichier trop gros, upload incomplet, accès croisé et absence d'antivirus (risque accepté, téléchargement ADMIN avant scan) ; quarantaine et autres pièces restent hors périmètre 09 |
 | SEC-14 | Données d'entrée et contenus non fiables | SQL paramétré, tris bornés, encodage sortie/XSS, tests SSRF/path traversal et rendu PDF sans accès réseau arbitraire |
 | SEC-15 | Découverte sans donnée privée | DTO et réponses réseau sans contact/adresse/position précise ni texte confidentiel ; distance issue du point public |
 | SEC-16 | Cohérence argent/affectation | Contraintes SQL, vraies transactions simultanées, une affectation active, révision acceptée conservée, idempotence |

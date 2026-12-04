@@ -56,8 +56,8 @@ Le curseur opaque Base64URL encode `distanceMeters:missionId` et reste borné à
 
 ## Limites et suite
 
-Aucune affectation, candidature, détail privé de mission, pièce jointe, attestation ou facture. Les missions publiées ne sont pas encore réservables : le lot 08 doit verrouiller mission/conditions et garantir une seule affectation active. L'approbation technicien reste bloquée avant le lot 09 ; les tests de découverte activent une fixture par SQL, ce qui ne prouve pas le parcours d'admission réel.
+Aucune affectation, candidature, détail privé de mission, pièce jointe, attestation ou facture. Les missions publiées ne sont pas encore réservables : le lot 08 doit verrouiller mission/conditions et garantir une seule affectation active. L'approbation technicien est possible depuis la révision du lot 04 du 02/12/2026 avec un CV PDF téléversé et relu ; l'antivirus reste absent. Les tests de découverte activent une fixture par SQL, ce qui ne prouve pas le parcours complet d'admission.
 
-Pas de frontend, géocodage, calcul d'itinéraire, tuilage, recherche plein texte, notification ou statistique. La recette ne prouve ni charge cible, ni disponibilité, ni revue humaine indépendante, ni déploiement. Pour la recette locale uniquement, un ADMIN de démonstration a été créé par un fixture temporaire hors API, puis le fixture a été supprimé ; aucun compte ou secret par défaut n'est livré. Google demeure désactivé.
+Pas de frontend ajouté par ce lot, ni géocodage, calcul d'itinéraire, tuilage, recherche plein texte, notification ou statistique. La recette ne prouve ni charge cible, ni disponibilité, ni revue humaine indépendante, ni déploiement. Pour la recette locale uniquement, un ADMIN de démonstration a été créé par un fixture temporaire hors API, puis le fixture a été supprimé ; aucun compte ou secret par défaut n'est livré. Google demeure désactivé.
 
 Suite possible : **08 — candidatures et affectations**, sans démarrage automatique.

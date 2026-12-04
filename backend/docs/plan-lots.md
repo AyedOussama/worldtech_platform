@@ -2,7 +2,7 @@
 
 27 octobre 2026 — plan de réalisation, actualisé au lot 07 le 18 novembre 2026. Source : quinze prompts existants, cahier backend §15. Un lot/tranche vérifiable à la fois ; les travaux indépendants peuvent avancer sans inventer les règles d'un autre lot.
 
-**Lot 07 implémenté et vérifié localement ; suite possible : 08 — candidatures et affectations**, sans démarrage automatique. Approbation technicien toujours bloquée sans pièces contrôlées (09), Google désactivé. Les [preuves courantes de 07](preuves/lot-07-verifications.md) et [écarts de 02](preuves/lot-02-verifications.md) ne valent pas approbation de production.
+**Lot 07 implémenté et vérifié localement ; suite possible : 08 — candidatures et affectations**, sans démarrage automatique. Approbation technicien avec CV PDF téléversé/relu et décision ADMIN (révision du 02/12/2026) ; antivirus (09) non livré, Google désactivé. Les [preuves de 07](preuves/lot-07-verifications.md) et [écarts de 02](preuves/lot-02-verifications.md) ne valent pas approbation de production.
 
 ## 1. Dépendances et critères de sortie
 
@@ -12,7 +12,7 @@
 | 01 Socle | 00 | Projet/wrapper JDK 25/Boot 4.1.2, refus HTTP, santé minimale, ProblemDetail, ArchUnit et CI ; `mvnw verify` réellement exécuté | Livré et vérifié localement : 50 tests Surefire + 5 Failsafe, aucun échec/skip ; CI distante non exécutée |
 | 02 Infrastructure | 01 | Secrets privés, lock réel, Compose, PostgreSQL/PostGIS et rôles, premières migrations, packaging ; versions et privilèges effectifs testés | Livré/vérifié localement : neuf secrets/ACL, migrations et persistance, 22 tests d'intégration et image non root ; écarts et limites consignés, pas de validation production |
 | 03 Identité | 02 | Local web/CSRF, opaque mobile, MFA ADMIN, reset/révocation et audits ; tests négatifs et concurrence ; Google facultatif isolé | Implémenté/vérifié localement : 172 Java + 6 Python ; Google réel, recette externe et revue indépendante non vérifiés |
-| 04 Onboarding | Identité locale 03 + outbox minimale ; 09 pour approbation technicien | Invitation → dossier → décision admin, droits d'attente et consommation concurrente testés | Parcours locaux et Google explicites testés localement ; approbation client, complément/refus livrés ; approbation technicien bloquée sans pièces contrôlées |
+| 04 Onboarding | Identité locale 03 + outbox minimale ; 09 pour pièces téléversées/antivirus | Invitation → dossier → décision admin, droits d'attente et consommation concurrente testés | Parcours locaux et Google explicites testés localement ; approbation client, complément/refus livrés ; approbation technicien avec CV PDF téléversé/relu et décision ADMIN |
 | 05 Comptes/sites | 04 côté clients ; aucune approbation technicien nécessaire | Comptes/membres, parc et habilitations ; FK cohérentes et tests multi-comptes/sites | Livré localement : 243 Java + 6 Python, ADMIN seul écrit, CLIENT lit son périmètre ; V12–V13 et montée depuis V11 vérifiées |
 | 06 Tickets/contrats | 05 côté clients | Contrats versionnés, calendrier, incident et proposition client ; droits et contraintes de son contrat | Livré localement : 293 Java + 6 Python ; V14–V16, forfaits CLIENT facultatifs HT/EUR, couverture explicite et cycle confirmé, droits/concurrence/immutabilité testés |
 | 07 Missions/géographie | 06 | Publication, révisions admin, découverte bornée sans fuite ; tests spatiaux sur base réelle | Livré localement : 320 Java ; V17–V18, rémunération HT/EUR obligatoire, frais facultatifs, découverte TECHNICIAN ACTIVE bornée et index GiST testés ; affectation non incluse |
@@ -81,7 +81,7 @@ Lorsqu'une règle manque : noter la commande/le DTO/la contrainte concernée, po
 
 Les formulaires minimaux et les justificatifs obligatoires pour TECHNICIAN uniquement ont été confirmés. Invitations 48 h configurables, vérification email distincte, identités PENDING et dossiers DRAFT/SUBMITTED/NEEDS_INFORMATION/APPROVED/REJECTED sont décrits dans [le contrat](lot-04-onboarding.md). Aucune table de compte/membre/site du lot 05 n'a été anticipée. Les cumuls de rôles candidats sont refusés dans cette admission : le statut global ACTIVE ne doit pas contourner une validation métier indépendante.
 
-L'approbation TECHNICIAN reste refusée dans le domaine et en SQL, sans option de contournement. Sa clôture exige la liste des pièces, leurs règles de validité/contrôle et la chaîne privée/antivirus réelle. Cela ne bloque pas les comptes clients du lot 05, mais interdit de présenter le parcours technicien comme intégralement livré.
+L'approbation TECHNICIAN était refusée dans le domaine et en SQL à la date de ce plan. Depuis la révision du 02/12/2026, elle est autorisée avec un CV PDF téléversé, stocké en `bytea` et relu par ADMIN ; l'antivirus, la quarantaine et les autres pièces restent à livrer au lot 09. Cela ne bloque pas les comptes clients du lot 05, mais interdit toujours de présenter la chaîne documentaire comme complète.
 
 ## 6. Contrat confirmé du lot 05
 

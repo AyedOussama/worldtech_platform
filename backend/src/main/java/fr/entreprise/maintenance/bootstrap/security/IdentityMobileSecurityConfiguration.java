@@ -66,7 +66,7 @@ public class IdentityMobileSecurityConfiguration {
                         .requestMatchers(HttpMethod.GET, "/api/mobile/v1/technician/missions/nearby").hasRole("TECHNICIAN")
                         .requestMatchers(HttpMethod.POST,"/api/mobile/v1/onboarding/technician/register").permitAll()
                         .requestMatchers(HttpMethod.GET,"/api/mobile/v1/onboarding/technician","/api/mobile/v1/onboarding/technician/history").hasAuthority("IDENTITY_READ")
-                        .requestMatchers(HttpMethod.POST,"/api/mobile/v1/onboarding/technician/start","/api/mobile/v1/onboarding/technician/profile","/api/mobile/v1/onboarding/technician/submit").hasAuthority("IDENTITY_READ")
+                        .requestMatchers(HttpMethod.POST,"/api/mobile/v1/onboarding/technician/start","/api/mobile/v1/onboarding/technician/profile","/api/mobile/v1/onboarding/technician/cv","/api/mobile/v1/onboarding/technician/submit").hasAuthority("IDENTITY_READ")
                         .requestMatchers(HttpMethod.POST, "/api/mobile/v1/auth/logout-all").hasAuthority("IDENTITY_READ")
                         .anyRequest().denyAll())
                 .exceptionHandling(config -> config.authenticationEntryPoint((request, response, failure) -> problems.write(401, request, response))

@@ -67,7 +67,7 @@ La mission de démonstration est `5e2f07b9-6fea-430b-b57c-b63fc74c8b19`. Les don
 
 - Aucun test de charge, de disponibilité, de reprise après sinistre ou de dimensionnement du rayon maximal.
 - Aucune revue humaine indépendante, aucun scan de l'image finale ni SBOM pour ce lot.
-- Aucun parcours réel d'approbation TECHNICIAN (bloqué avant le lot 09) ; les tests activent une fixture par SQL.
+- Aucun parcours réel d'approbation TECHNICIAN à la date de ce lot (bloqué avant le lot 09) ; les tests activent une fixture par SQL. La révision du lot 04 du 01/12/2026 a autorisé l'approbation avec lien CV HTTPS relu, puis celle du 02/12/2026 avec un CV PDF téléversé/relu, toujours sans antivirus.
 - Aucune affectation, aucun détail privé de mission, aucun document, frontend, email ou notification complète.
 - L'ADMIN local de démonstration n'a pas été créé via le bootstrap interactif `System.console()` : un fixture temporaire hors API a été utilisé, puis supprimé. Aucun compte par défaut ni secret n'est livré ; ce contournement local ne constitue pas une procédure de production.
 - Le compte client et son site de démonstration sont des fixtures SQL, pas le parcours complet invitation → onboarding → approbation. Aucune affectation, découverte réelle avec TECHNICIAN ACTIVE, notification, facture ou paiement n'est démontrée. Google, staging, charge et revue indépendante restent non vérifiés.

@@ -382,7 +382,7 @@ export type ClientProfileBody = {
 };
 
 /**
- * Tous les champs sont requis à la soumission, dont au moins une compétence déclarée. Pas de SIRET/statut juridique ou preuve documentaire inventé.
+ * Tous les champs sont requis à la soumission, dont au moins une compétence déclarée. Le CV est un PDF séparé, téléversé via multipart. Pas de SIRET/statut juridique ou preuve documentaire inventé.
  */
 export type TechnicianProfileBody = {
     firstName?: string | null;
@@ -415,12 +415,23 @@ export type ClientDossierView = {
     profile: ClientProfileBody;
 };
 
+export type TechnicianCvMetadata = {
+    fileName: string;
+    sizeBytes: number;
+    sha256: string;
+    uploadedAt: string;
+} | null;
+
 export type TechnicianDossierView = {
     dossierId: string;
     state: DossierState;
     version: number;
     profile: TechnicianProfileBody;
-    documentsStatus: 'REQUIRED_NOT_AVAILABLE';
+    /**
+     * Présence du CV PDF téléversé ; ne prouve ni téléchargement ADMIN, ni scan antivirus (indisponible).
+     */
+    documentsStatus: 'MISSING' | 'PROVIDED';
+    cv: TechnicianCvMetadata | null;
 };
 
 export type DossierState = 'DRAFT' | 'SUBMITTED' | 'NEEDS_INFORMATION' | 'APPROVED' | 'REJECTED';
@@ -839,6 +850,13 @@ export type TechnicianRegistration = TechnicianRegistrationBodyWritable;
 export type ClientProfile = ClientProfileBody;
 
 export type TechnicianProfile = TechnicianProfileBody;
+
+export type TechnicianCvUpload = {
+    /**
+     * PDF de 5 octets à 5 Mo ; en-tête %PDF- et marqueur %%EOF exigés.
+     */
+    file: Blob | File;
+};
 
 export type AdmissionDecision = AdmissionDecisionBody;
 
@@ -3486,6 +3504,84 @@ export type PostApiMobileV1OnboardingTechnicianProfileResponses = {
 
 export type PostApiMobileV1OnboardingTechnicianProfileResponse = PostApiMobileV1OnboardingTechnicianProfileResponses[keyof PostApiMobileV1OnboardingTechnicianProfileResponses];
 
+export type PostApiWebV1OnboardingTechnicianCvData = {
+    body: TechnicianCvUpload;
+    headers: {
+        /**
+         * ETag fort de la dernière lecture ; pas de wildcard. 412 si périmé.
+         */
+        'If-Match': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/web/v1/onboarding/technician/cv';
+};
+
+export type PostApiWebV1OnboardingTechnicianCvErrors = {
+    /**
+     * Erreur expurgée RFC 9457. Les refus de sécurité utilisent aussi ce format, sans redirection vers une page de connexion. Aucun access token, message d'exception, SQL, valeur rejetée ou URL demandée dans le corps.
+     */
+    400: ProblemDetail;
+    /**
+     * Erreur expurgée RFC 9457. Les refus de sécurité utilisent aussi ce format, sans redirection vers une page de connexion. Aucun access token, message d'exception, SQL, valeur rejetée ou URL demandée dans le corps.
+     */
+    413: ProblemDetail;
+    /**
+     * Erreur expurgée RFC 9457. Les refus de sécurité utilisent aussi ce format, sans redirection vers une page de connexion. Aucun access token, message d'exception, SQL, valeur rejetée ou URL demandée dans le corps.
+     */
+    default: ProblemDetail;
+};
+
+export type PostApiWebV1OnboardingTechnicianCvError = PostApiWebV1OnboardingTechnicianCvErrors[keyof PostApiWebV1OnboardingTechnicianCvErrors];
+
+export type PostApiWebV1OnboardingTechnicianCvResponses = {
+    /**
+     * Dossier technicien et ETag, no-store ; déclarations non certifiées
+     */
+    200: TechnicianDossierView;
+};
+
+export type PostApiWebV1OnboardingTechnicianCvResponse = PostApiWebV1OnboardingTechnicianCvResponses[keyof PostApiWebV1OnboardingTechnicianCvResponses];
+
+export type PostApiMobileV1OnboardingTechnicianCvData = {
+    body: TechnicianCvUpload;
+    headers: {
+        /**
+         * ETag fort de la dernière lecture ; pas de wildcard. 412 si périmé.
+         */
+        'If-Match': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/mobile/v1/onboarding/technician/cv';
+};
+
+export type PostApiMobileV1OnboardingTechnicianCvErrors = {
+    /**
+     * Erreur expurgée RFC 9457. Les refus de sécurité utilisent aussi ce format, sans redirection vers une page de connexion. Aucun access token, message d'exception, SQL, valeur rejetée ou URL demandée dans le corps.
+     */
+    400: ProblemDetail;
+    /**
+     * Erreur expurgée RFC 9457. Les refus de sécurité utilisent aussi ce format, sans redirection vers une page de connexion. Aucun access token, message d'exception, SQL, valeur rejetée ou URL demandée dans le corps.
+     */
+    413: ProblemDetail;
+    /**
+     * Erreur expurgée RFC 9457. Les refus de sécurité utilisent aussi ce format, sans redirection vers une page de connexion. Aucun access token, message d'exception, SQL, valeur rejetée ou URL demandée dans le corps.
+     */
+    default: ProblemDetail;
+};
+
+export type PostApiMobileV1OnboardingTechnicianCvError = PostApiMobileV1OnboardingTechnicianCvErrors[keyof PostApiMobileV1OnboardingTechnicianCvErrors];
+
+export type PostApiMobileV1OnboardingTechnicianCvResponses = {
+    /**
+     * Dossier technicien et ETag, no-store ; déclarations non certifiées
+     */
+    200: TechnicianDossierView;
+};
+
+export type PostApiMobileV1OnboardingTechnicianCvResponse = PostApiMobileV1OnboardingTechnicianCvResponses[keyof PostApiMobileV1OnboardingTechnicianCvResponses];
+
 export type PostApiWebV1OnboardingTechnicianSubmitData = {
     body?: never;
     headers: {
@@ -3701,6 +3797,37 @@ export type GetApiWebV1AdminOnboardingsTechniciansByIdHistoryResponses = {
 
 export type GetApiWebV1AdminOnboardingsTechniciansByIdHistoryResponse = GetApiWebV1AdminOnboardingsTechniciansByIdHistoryResponses[keyof GetApiWebV1AdminOnboardingsTechniciansByIdHistoryResponses];
 
+export type GetApiWebV1AdminOnboardingsTechniciansByIdCvData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/web/v1/admin/onboardings/technicians/{id}/cv';
+};
+
+export type GetApiWebV1AdminOnboardingsTechniciansByIdCvErrors = {
+    /**
+     * Erreur expurgée RFC 9457. Les refus de sécurité utilisent aussi ce format, sans redirection vers une page de connexion. Aucun access token, message d'exception, SQL, valeur rejetée ou URL demandée dans le corps.
+     */
+    404: ProblemDetail;
+    /**
+     * Erreur expurgée RFC 9457. Les refus de sécurité utilisent aussi ce format, sans redirection vers une page de connexion. Aucun access token, message d'exception, SQL, valeur rejetée ou URL demandée dans le corps.
+     */
+    default: ProblemDetail;
+};
+
+export type GetApiWebV1AdminOnboardingsTechniciansByIdCvError = GetApiWebV1AdminOnboardingsTechniciansByIdCvErrors[keyof GetApiWebV1AdminOnboardingsTechniciansByIdCvErrors];
+
+export type GetApiWebV1AdminOnboardingsTechniciansByIdCvResponses = {
+    /**
+     * PDF privé du dossier, no-store et nosniff ; l'accès ADMIN est revalidé à chaque téléchargement.
+     */
+    200: Blob | File;
+};
+
+export type GetApiWebV1AdminOnboardingsTechniciansByIdCvResponse = GetApiWebV1AdminOnboardingsTechniciansByIdCvResponses[keyof GetApiWebV1AdminOnboardingsTechniciansByIdCvResponses];
+
 export type PostApiWebV1AdminOnboardingsTechniciansByIdApproveData = {
     body: AdmissionDecision;
     headers: {
@@ -3731,9 +3858,9 @@ export type PostApiWebV1AdminOnboardingsTechniciansByIdApproveError = PostApiWeb
 
 export type PostApiWebV1AdminOnboardingsTechniciansByIdApproveResponses = {
     /**
-     * Erreur expurgée RFC 9457. Les refus de sécurité utilisent aussi ce format, sans redirection vers une page de connexion. Aucun access token, message d'exception, SQL, valeur rejetée ou URL demandée dans le corps.
+     * Dossier technicien et ETag, no-store ; déclarations non certifiées
      */
-    default: ProblemDetail;
+    200: TechnicianDossierView;
 };
 
 export type PostApiWebV1AdminOnboardingsTechniciansByIdApproveResponse = PostApiWebV1AdminOnboardingsTechniciansByIdApproveResponses[keyof PostApiWebV1AdminOnboardingsTechniciansByIdApproveResponses];

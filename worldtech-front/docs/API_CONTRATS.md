@@ -7,6 +7,8 @@ Ne pas créer un faux swagger complet pour faire croire qu'une intégration exis
 
 **FE00, 10/11/2026 :** contrat réel trouvé dans `../backend/openapi/maintenance-api.json`, OpenAPI 3.1.0 / API 0.6.0, 117 chemins et 133 opérations. Voir [le relevé et ses limites](CONTRAT_BACKEND_RELEVE_FE00.md). L'inventaire statique correspond aux sources, sans preuve d'intégration HTTP frontend. 132 opérations sont dépourvues d'operationId ; qualifier la génération et les noms stables avant FE03, sans fabriquer un contrat ni modifier le backend dans l'audit.
 
+**Mise à jour 02/12/2026 :** contrat régénéré en API 0.9.0, 125 chemins / 143 opérations / 95 schémas. Ajout du CV PDF multipart, des métadonnées `cv` et du téléchargement ADMIN privé ; le snapshot, la provenance et les types générés sont régénérés.
+
 ## Client généré
 FE03 retient **`@hey-api/openapi-ts@0.97.0` MIT**, en développement uniquement, pour les types TypeScript du contrat réel OpenAPI 3.1 / API 0.6.0. Pas de runtime fetch ou de Bearer mobile généré : `app/src/app/core/auth/identity-api.ts` est le transport Angular typé, séparé des sources générées.
 

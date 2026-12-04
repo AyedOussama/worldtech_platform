@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Maintenance API — identité, parc, contrats et tickets",
-    "version": "0.7.0",
-    "description": "Lots 03-07 backend. Sessions WEB/CSRF, mobile opaque séparé ; ADMIN actif/vérifié, preuves primaire/MFA <5 min. Comptes/parc ADMIN, contrats immuables et tickets par site autorisé, SQL avant pagination/total. CLIENT déclare même hors contrat, proposition forfaitaire HT EUR facultative, null distinct de zéro. Aucun prix publié, TVA, paiement ou facture déduit. Missions ADMIN brouillon puis publication avec rémunération obligatoire et frais facultatifs en révisions immuables ; découverte mobile TECHNICIAN ACTIVE par rayon borné, compétences et fenêtre, sans identité privée ni contact exact. Aucun frontend ou upload livré ; Google désactivé, approbation technicien toujours bloquée sans pièces contrôlées."
+    "version": "0.9.0",
+    "description": "Lots 03-07 backend. Sessions WEB/CSRF, mobile opaque séparé ; ADMIN actif/vérifié, preuves primaire/MFA <5 min. Comptes/parc ADMIN, contrats immuables et tickets par site autorisé, SQL avant pagination/total. CLIENT déclare même hors contrat, proposition forfaitaire HT EUR facultative, null distinct de zéro. Aucun prix publié, TVA, paiement ou facture déduit. Missions ADMIN brouillon puis publication avec rémunération obligatoire et frais facultatifs en révisions immuables ; découverte mobile TECHNICIAN ACTIVE par rayon borné, compétences et fenêtre, sans identité privée ni contact exact. Le dossier technicien exige un CV PDF privé téléversé et relu par un administrateur avant activation ; aucun antivirus n'est disponible et le téléchargement ADMIN avant scan est explicitement accepté."
   },
   "paths": {
     "/api/web/v1/admin/client-accounts/{accountId}/contracts": {
@@ -2363,7 +2363,7 @@
     "/api/web/v1/admin/onboardings/clients/{id}/approve": {
       "post": {
         "summary": "Approuver un dossier client soumis",
-        "description": "Motif obligatoire ; identité PENDING/email vérifié et rôle CLIENT exclusif. Ne lève jamais une suspension et refuse le cumul CLIENT+TECHNICIAN (409) pour ne pas contourner les justificatifs technicien. Rend l'identité ACTIVE, sans inventer un compte/site du lot 05.",
+        "description": "Motif obligatoire ; identité PENDING/email vérifié et rôle CLIENT exclusif. Ne lève jamais une suspension et refuse le cumul CLIENT+TECHNICIAN (409) pour ne pas activer un technicien sans CV PDF relu. Rend l'identité ACTIVE, sans inventer un compte/site du lot 05.",
         "parameters": [
           {
             "$ref": "#/components/parameters/AdmissionId"
@@ -2496,7 +2496,7 @@
     "/api/web/v1/onboarding/technician/start": {
       "post": {
         "summary": "Ouvrir/reprendre son brouillon technicien",
-        "description": "Identité TECHNICIAN courante requise ; idempotent, ne fait pas revenir un dossier terminal en brouillon.",
+        "description": "Identité TECHNICIAN courante requise ; idempotent, ne fait pas revenir un dossier terminal en brouillon. Le dossier porte les métadonnées du CV PDF téléversé et son état de validation.",
         "security": [
           {
             "SessionCookie": [],
@@ -2621,10 +2621,77 @@
         }
       }
     },
+    "/api/web/v1/onboarding/technician/cv": {
+      "post": {
+        "summary": "Téléverser ou remplacer son CV PDF",
+        "description": "PDF obligatoire, 5 Mo maximum, signature et marqueur de fin vérifiés, nom normalisé. Le contenu est privé et n'est jamais exposé par une URL publique. Aucun antivirus n'est encore disponible.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          }
+        ],
+        "security": [
+          {
+            "SessionCookie": [],
+            "Csrf": []
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/TechnicianCvUpload"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/TechnicianDossier"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/mobile/v1/onboarding/technician/cv": {
+      "post": {
+        "summary": "Téléverser ou remplacer son CV PDF par Bearer",
+        "description": "Même validation et mêmes limites que le canal web ; aucun cookie de session n'est accepté.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          }
+        ],
+        "security": [
+          {
+            "MobileAccess": []
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/TechnicianCvUpload"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/TechnicianDossier"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/web/v1/onboarding/technician/submit": {
       "post": {
         "summary": "Soumettre son profil technicien complet",
-        "description": "Email vérifié requis. Ne donne aucune autorité de candidature ; validation documentaire encore bloquante.",
+        "description": "Email vérifié requis. Le dossier complet, avec un CV PDF téléversé, peut ensuite être approuvé ou refusé par un administrateur.",
         "parameters": [
           {
             "$ref": "#/components/parameters/IfMatch"
@@ -2809,10 +2876,37 @@
         }
       }
     },
+    "/api/web/v1/admin/onboardings/technicians/{id}/cv": {
+      "get": {
+        "summary": "Télécharger le CV PDF privé d'un dossier technicien",
+        "description": "ADMIN actif, e-mail vérifié et MFA récente. Téléchargement authentifié avant décision, sans URL publique ni scan antivirus disponible. Réponse no-store et nosniff.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AdmissionId"
+          }
+        ],
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/TechnicianCvDownload"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/web/v1/admin/onboardings/technicians/{id}/approve": {
       "post": {
-        "summary": "Approbation technicien bloquée sans justificatifs contrôlés",
-        "description": "Règle obligatoire confirmée : 409 TECHNICIAN_DOCUMENTS_REQUIRED pour un dossier soumis. Aucun chemin de succès avant la livraison des contrôles documentaires et de leur politique. Aucune option de contournement.",
+        "summary": "Approuver un dossier technicien soumis",
+        "description": "Motif obligatoire. Le profil doit être complet et un CV PDF valide doit être téléversé. L'identité PENDING doit avoir un e-mail vérifié et le rôle TECHNICIAN exclusif. Rend le compte ACTIVE sans lever une suspension.",
         "parameters": [
           {
             "$ref": "#/components/parameters/AdmissionId"
@@ -2831,6 +2925,9 @@
           "$ref": "#/components/requestBodies/AdmissionDecision"
         },
         "responses": {
+          "200": {
+            "$ref": "#/components/responses/TechnicianDossier"
+          },
           "409": {
             "$ref": "#/components/responses/Problem"
           },
@@ -4566,6 +4663,27 @@
           }
         }
       },
+      "TechnicianCvUpload": {
+        "required": true,
+        "content": {
+          "multipart/form-data": {
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "file"
+              ],
+              "properties": {
+                "file": {
+                  "type": "string",
+                  "format": "binary",
+                  "description": "PDF de 5 octets à 5 Mo ; en-tête %PDF- et marqueur %%EOF exigés."
+                }
+              }
+            }
+          }
+        }
+      },
       "AdmissionDecision": {
         "required": true,
         "content": {
@@ -5055,6 +5173,29 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/TechnicianDossierView"
+            }
+          }
+        }
+      },
+      "TechnicianCvDownload": {
+        "description": "PDF privé du dossier, no-store et nosniff ; l'accès ADMIN est revalidé à chaque téléchargement.",
+        "headers": {
+          "Content-Disposition": {
+            "schema": {
+              "type": "string"
+            }
+          },
+          "X-Content-Type-Options": {
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "content": {
+          "application/pdf": {
+            "schema": {
+              "type": "string",
+              "format": "binary"
             }
           }
         }
@@ -6944,7 +7085,7 @@
       "TechnicianProfileBody": {
         "type": "object",
         "additionalProperties": false,
-        "description": "Tous les champs sont requis à la soumission, dont au moins une compétence déclarée. Pas de SIRET/statut juridique ou preuve documentaire inventé.",
+        "description": "Tous les champs sont requis à la soumission, dont au moins une compétence déclarée. Le CV est un PDF séparé, téléversé via multipart. Pas de SIRET/statut juridique ou preuve documentaire inventé.",
         "properties": {
           "firstName": {
             "type": [
@@ -7068,6 +7209,38 @@
           }
         }
       },
+      "TechnicianCvMetadata": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "additionalProperties": false,
+        "required": [
+          "fileName",
+          "sizeBytes",
+          "sha256",
+          "uploadedAt"
+        ],
+        "properties": {
+          "fileName": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 5242880
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "uploadedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "TechnicianDossierView": {
         "type": "object",
         "additionalProperties": false,
@@ -7076,7 +7249,8 @@
           "state",
           "version",
           "profile",
-          "documentsStatus"
+          "documentsStatus",
+          "cv"
         ],
         "properties": {
           "dossierId": {
@@ -7095,7 +7269,21 @@
           },
           "documentsStatus": {
             "type": "string",
-            "const": "REQUIRED_NOT_AVAILABLE"
+            "enum": [
+              "MISSING",
+              "PROVIDED"
+            ],
+            "description": "Présence du CV PDF téléversé ; ne prouve ni téléchargement ADMIN, ni scan antivirus (indisponible)."
+          },
+          "cv": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TechnicianCvMetadata"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },

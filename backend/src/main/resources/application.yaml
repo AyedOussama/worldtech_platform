@@ -29,6 +29,11 @@ spring:
     jdbc:
       initialize-schema: never
       table-name: app.spring_session
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+      file-size-threshold: 128KB
   jackson:
     deserialization:
       fail-on-unknown-properties: true

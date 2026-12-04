@@ -49,7 +49,10 @@ describe('AdminDirectoryApi contract', () => {
     api.technicianDetail(dossierId).subscribe();
     requests.expectOne(`${base}/admin/onboardings/technicians/${dossierId}`).flush({
       userId: accountId,
-      dossier: { dossierId, state: 'SUBMITTED', version: 3, profile: {}, documentsStatus: 'REQUIRED_NOT_AVAILABLE' },
+      dossier: {
+        dossierId, state: 'SUBMITTED', version: 3, profile: {}, documentsStatus: 'PROVIDED',
+        cv: { fileName: 'cv.pdf', sizeBytes: 2048, sha256: 'a'.repeat(64), uploadedAt: '2026-01-01T00:00:00Z' },
+      },
     });
 
     api.technicianHistory(dossierId).subscribe();
@@ -58,6 +61,18 @@ describe('AdminDirectoryApi contract', () => {
     expect(history.request.params.get('after')).toBe('-1');
     expect(history.request.params.get('size')).toBe('100');
     history.flush([]);
+  });
+
+  it('downloads the private CV as a PDF blob', () => {
+    let received: Blob | undefined;
+    api.downloadTechnicianCv(dossierId).subscribe((blob) => { received = blob; });
+    const download = requests.expectOne(`${base}/admin/onboardings/technicians/${dossierId}/cv`);
+    expect(download.request.method).toBe('GET');
+    expect(download.request.headers.get('Accept')).toBe('application/pdf');
+    expect(download.request.responseType).toBe('blob');
+    const pdf = new Blob(['%PDF-1.7'], { type: 'application/pdf' });
+    download.flush(pdf);
+    expect(received).toBe(pdf);
   });
 
   it('loads validated client accounts and their asset summary', () => {

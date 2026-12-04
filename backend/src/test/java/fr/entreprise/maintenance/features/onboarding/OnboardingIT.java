@@ -1,11 +1,13 @@
 package fr.entreprise.maintenance.features.onboarding;
 
+import java.io.ByteArrayOutputStream;
 import java.net.CookieManager;
 import java.net.CookiePolicy;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.time.Duration;
 import java.util.List;
@@ -228,36 +230,51 @@ class OnboardingIT {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM app.technician_onboarding WHERE user_id=?",Integer.class,user)).isEqualTo(1);
     }
 
-    @Test void technicianEvidenceIsMandatoryAndCannotBeClaimedByADtoOrAnAdministrator() throws Exception {
+    @Test void technicianPdfUploadIsMandatoryAndAdministratorApprovalActivatesTheAccount() throws Exception {
         assertThat(mobile(TECH+"/register",Map.of("email",email,"password",password,"role","ADMIN"),null,null,null).statusCode()).isEqualTo(400);
         mobile(TECH+"/register",Map.of("email",email,"password",password),null,null,null);
         String access=mobileLogin(email); JsonNode draft=json(mobileGet(TECH,access),200); String dossier=draft.get("dossierId").asText();
         assertThat(mobile(TECH+"/submit",Map.of(),access,0L,key()).statusCode()).isEqualTo(403);
         json(new Browser().post("/api/web/v1/auth/email-verification/confirm",Map.of("token",queuedToken(email,"Vérifiez"))),204);
-        assertThat(mobile(TECH+"/submit",Map.of(),access,0L,key()).statusCode()).isEqualTo(409);
         json(mobile(TECH+"/profile",technicianProfile(),access,0L,null),200);
-        json(mobile(TECH+"/submit",Map.of(),access,1L,key()),200);
+        assertThat(mobile(TECH+"/submit",Map.of(),access,1L,key()).statusCode()).isEqualTo(409);
+        assertThat(mobileUpload(access,1L,"not a pdf".getBytes(StandardCharsets.US_ASCII),"cv.pdf").statusCode()).isEqualTo(400);
+        assertThat(mobileUpload(access,1L,new byte[5 * 1024 * 1024 + 1],"too-large.pdf").statusCode()).isEqualTo(413);
+        var uploaded=json(mobileUpload(access,1L,pdf(),"cv.pdf"),200);
+        assertThat(uploaded.get("version").asLong()).isEqualTo(2);
+        assertThat(uploaded.get("documentsStatus").asText()).isEqualTo("PROVIDED");
+        assertThat(uploaded.get("cv").get("fileName").asText()).isEqualTo("cv.pdf");
+        assertThat(uploaded.get("cv").get("sizeBytes").asLong()).isEqualTo(pdf().length);
+        json(mobile(TECH+"/submit",Map.of(),access,2L,key()),200);
         int messages=jdbc.queryForObject("SELECT count(*) FROM app.mail_outbox WHERE recipient=?",Integer.class,email);
-        var refused=admin.command(TECH_ADMIN+"/"+dossier+"/approve",Map.of("reason","Pièces non disponibles"),2,null);
-        assertThat(refused.statusCode()).isEqualTo(409);
-        assertThat(mapper.readTree(refused.body()).get("code").asText()).isEqualTo("TECHNICIAN_DOCUMENTS_REQUIRED");
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM app.mail_outbox WHERE recipient=?",Integer.class,email)).isEqualTo(messages);
-        assertThat(status(user(email))).isEqualTo("PENDING");
-        assertThat(mobile(TECH+"/profile",Map.of("documentsStatus","CLEAN","approved",true),access,2L,null).statusCode()).isEqualTo(400);
-        json(admin.command(TECH_ADMIN+"/"+dossier+"/request-information",Map.of("reason","Préparer les justificatifs demandés"),2,null),200);
-        assertThat(mobileGet("/api/mobile/v1/technician/missions",access).statusCode()).isEqualTo(403);
+        var download=admin.cv(dossier);
+        assertThat(download.statusCode()).isEqualTo(200);
+        assertThat(download.headers().firstValue("Content-Type").orElse("")).startsWith("application/pdf");
+        assertThat(download.headers().firstValue("Content-Disposition").orElse("")).contains("cv.pdf");
+        assertThat(download.body()).isEqualTo(pdf());
+        var approved=admin.command(TECH_ADMIN+"/"+dossier+"/approve",Map.of("reason","CV PDF relu"),3,null);
+        assertThat(approved.statusCode()).isEqualTo(200);
+        assertThat(status(user(email))).isEqualTo("ACTIVE");
+        assertThat(json(mobileGet(TECH,access),200).get("state").asText()).isEqualTo("APPROVED");
+        assertThat(jdbc.queryForObject("SELECT cv_file_name FROM app.technician_onboarding WHERE dossier_id=?",String.class,UUID.fromString(dossier)))
+                .isEqualTo("cv.pdf");
+        assertThat(jdbc.queryForObject("SELECT octet_length(content) FROM app.technician_cv_document WHERE dossier_id=?",Integer.class,UUID.fromString(dossier)))
+                .isEqualTo(pdf().length);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM app.mail_outbox WHERE recipient=?",Integer.class,email)).isGreaterThan(messages);
+        assertThat(mobileGet("/api/mobile/v1/technician/missions/nearby?latitude=48.8566&longitude=2.3522",access).statusCode()).isEqualTo(200);
     }
 
     @Test void technicianSubmissionsAreIdempotentAcrossChannelsAndRevocationIsRechecked() throws Exception {
         mobile(TECH+"/register",Map.of("email",email,"password",password),null,null,null); verifyInFixture(user(email));
         String access=mobileLogin(email); Browser web=webLogin(email);
         json(mobile(TECH+"/profile",technicianProfile(),access,0L,null),200);
+        json(mobileUpload(access,1L,pdf(),"cv.pdf"),200);
         String key=key(); String webPath="/api/web/v1/onboarding/technician";
-        var result=mobile(TECH+"/submit",Map.of(),access,1L,key); json(result,200);
-        assertThat(web.command(webPath+"/submit",Map.of(),1,key).body()).isEqualTo(result.body());
+        var result=mobile(TECH+"/submit",Map.of(),access,2L,key); json(result,200);
+        assertThat(web.command(webPath+"/submit",Map.of(),2,key).body()).isEqualTo(result.body());
         String dossier=json(mobileGet(TECH,access),200).get("dossierId").asText();
-        json(admin.command(TECH_ADMIN+"/"+dossier+"/reject",Map.of("reason","Dossier refusé après examen"),2,null),200);
-        assertThat(mobile(TECH+"/submit",Map.of(),access,1L,key).statusCode()).isEqualTo(401);
+        json(admin.command(TECH_ADMIN+"/"+dossier+"/reject",Map.of("reason","Dossier refusé après examen"),3,null),200);
+        assertThat(mobile(TECH+"/submit",Map.of(),access,2L,key).statusCode()).isEqualTo(401);
         assertThat(status(user(email))).isEqualTo("REJECTED");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM app.auth_session WHERE user_id=? AND revoked_at IS NULL",Integer.class,user(email))).isZero();
     }
@@ -313,7 +330,7 @@ class OnboardingIT {
     @Test void everyAdmissionAdminRouteRefusesClientPreMfaAndMissingCsrfWithoutPreparingMail() throws Exception {
         Browser client=registeredClient(); String id=json(client.get(CLIENT),200).get("dossierId").asText();
         Browser preMfa=webLogin(adminEmail);
-        for(String path:List.of(CLIENT_ADMIN,TECH_ADMIN,CLIENT_ADMIN+"/"+id,TECH_ADMIN+"/"+id,CLIENT_ADMIN+"/"+id+"/history",TECH_ADMIN+"/"+id+"/history")) {
+        for(String path:List.of(CLIENT_ADMIN,TECH_ADMIN,CLIENT_ADMIN+"/"+id,TECH_ADMIN+"/"+id,CLIENT_ADMIN+"/"+id+"/history",TECH_ADMIN+"/"+id+"/history",TECH_ADMIN+"/"+id+"/cv")) {
             assertThat(client.get(path).statusCode()).isEqualTo(403); assertThat(preMfa.get(path).statusCode()).isEqualTo(403);
         }
         int before=jdbc.queryForObject("SELECT count(*) FROM app.mail_outbox",Integer.class);
@@ -329,10 +346,11 @@ class OnboardingIT {
     @Test void concurrentIdempotentSubmissionCreatesOneSnapshotAndOneReceipt() throws Exception {
         mobile(TECH+"/register",Map.of("email",email,"password",password),null,null,null); verifyInFixture(user(email));
         String access=mobileLogin(email); json(mobile(TECH+"/profile",technicianProfile(),access,0L,null),200);
-        assertThat(mobile(TECH+"/submit",Map.of(),access,1L,"short").statusCode()).isEqualTo(400);
+        json(mobileUpload(access,1L,pdf(),"cv.pdf"),200);
+        assertThat(mobile(TECH+"/submit",Map.of(),access,2L,"short").statusCode()).isEqualTo(400);
         String key=key();
-        assertThat(concurrent(() -> mobile(TECH+"/submit",Map.of(),access,1L,key).statusCode(),
-                () -> mobile(TECH+"/submit",Map.of(),access,1L,key).statusCode())).containsExactly(200,200);
+        assertThat(concurrent(() -> mobile(TECH+"/submit",Map.of(),access,2L,key).statusCode(),
+                () -> mobile(TECH+"/submit",Map.of(),access,2L,key).statusCode())).containsExactly(200,200);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM app.command_receipt WHERE actor_user_id=?",Integer.class,user(email))).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM app.technician_onboarding_history h JOIN app.technician_onboarding d USING(dossier_id) WHERE d.user_id=? AND action='SUBMITTED'",Integer.class,user(email))).isEqualTo(1);
     }
@@ -363,12 +381,12 @@ class OnboardingIT {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM app.mail_outbox WHERE recipient=?",Integer.class,email)).isZero();
     }
 
-    @Test void databaseRejectsRecipientSubstitutionAndTechnicianApprovalWithoutEvidence() throws Exception {
+    @Test void databaseRejectsRecipientSubstitutionAndIncompleteCvMetadata() throws Exception {
         registeredClient(); UUID correct=user(email); UUID wrong=provisioning.createPendingClient("wrong-db-"+UUID.randomUUID()+"@example.invalid",password);
         assertSqlState("UPDATE app.client_onboarding SET user_id='"+wrong+"' WHERE user_id='"+correct+"'","23503");
         mobile(TECH+"/register",Map.of("email","tech-db-"+email,"password",password),null,null,null);
         UUID technician=user("tech-db-"+email);
-        assertSqlState("UPDATE app.technician_onboarding SET state='APPROVED' WHERE user_id='"+technician+"'","23514");
+        assertSqlState("UPDATE app.technician_onboarding SET cv_file_name='cv.pdf' WHERE user_id='"+technician+"'","23514");
     }
 
     @Test void partialGoogleRegistrationContextCannotPassSqlCheckThroughNullSemantics() throws Exception {
@@ -403,19 +421,20 @@ class OnboardingIT {
         UUID user=user(email); verifyInFixture(user); String access=mobileLogin(email);
         String dossier=json(mobileGet(TECH,access),200).get("dossierId").asText();
         json(mobile(TECH+"/profile",technicianProfile(),access,0L,null),200);
-        String key=key(); json(mobile(TECH+"/submit",Map.of(),access,1L,key),200);
+        json(mobileUpload(access,1L,pdf(),"cv.pdf"),200);
+        String key=key(); json(mobile(TECH+"/submit",Map.of(),access,2L,key),200);
         Browser web=webLogin(email);
         jdbc.update("INSERT INTO app.user_role(user_id,role) VALUES (?,'CLIENT')",user);
         invite(email); String raw=queuedToken(email,"Invitation");
 
         assertThat(web.post(CLIENT+"/accept-invitation",Map.of("token",raw)).statusCode()).isEqualTo(403);
         assertThat(mobileGet(TECH,access).statusCode()).isEqualTo(403);
-        assertThat(mobile(TECH+"/submit",Map.of(),access,1L,key).statusCode()).isEqualTo(403);
-        assertThat(admin.command(TECH_ADMIN+"/"+dossier+"/request-information",Map.of("reason","Rôles incompatibles avec cette admission"),2,null).statusCode()).isEqualTo(409);
+        assertThat(mobile(TECH+"/submit",Map.of(),access,2L,key).statusCode()).isEqualTo(403);
+        assertThat(admin.command(TECH_ADMIN+"/"+dossier+"/request-information",Map.of("reason","Rôles incompatibles avec cette admission"),3,null).statusCode()).isEqualTo(409);
         assertThat(status(user)).isEqualTo("PENDING");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM app.client_onboarding WHERE user_id=?",Integer.class,user)).isZero();
         assertThat(jdbc.queryForObject("SELECT accepted_at IS NULL FROM app.client_invitation WHERE email_normalized=?",Boolean.class,email)).isTrue();
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM app.technician_onboarding_history WHERE dossier_id=?",Integer.class,UUID.fromString(dossier))).isEqualTo(3);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM app.technician_onboarding_history WHERE dossier_id=?",Integer.class,UUID.fromString(dossier))).isEqualTo(4);
     }
 
     private void assertSqlState(String sql,String expected) throws Exception {
@@ -448,7 +467,18 @@ class OnboardingIT {
     }
     private Map<String,Object> clientProfile() { return Map.of("accountType","BUSINESS","firstName","Camille","lastName","Exemple","phone","+33 100000000","address","Adresse synthétique","organizationName","Organisation de test"); }
     private Map<String,Object> technicianProfile() { return Map.of("firstName","Alex","lastName","Exemple","phone","+33 100000001","baseCity","Paris","radiusKm",50,"declaredSkills",List.of("Réseaux","Postes de travail")); }
-    private JsonNode json(HttpResponse<String> response,int status) throws Exception { assertThat(response.statusCode()).isEqualTo(status); return mapper.readTree(response.body().isEmpty() ? "null" : response.body()); }
+    private static byte[] pdf() { return "%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF\n".getBytes(StandardCharsets.US_ASCII); }
+    private HttpResponse<String> mobileUpload(String access,long version,byte[] content,String fileName) throws Exception {
+        String boundary="----WorldTech"+UUID.randomUUID();
+        byte[] head=("--"+boundary+"\r\nContent-Disposition: form-data; name=\"file\"; filename=\""+fileName+"\"\r\n"
+                +"Content-Type: application/pdf\r\n\r\n").getBytes(StandardCharsets.UTF_8);
+        byte[] tail=("\r\n--"+boundary+"--\r\n").getBytes(StandardCharsets.UTF_8);
+        var body=new ByteArrayOutputStream(); body.write(head); body.write(content); body.write(tail);
+        var request=HttpRequest.newBuilder(uri(TECH+"/cv")).header("Content-Type","multipart/form-data; boundary="+boundary)
+                .header("Authorization","Bearer "+access).header("If-Match","\""+version+"\"").POST(HttpRequest.BodyPublishers.ofByteArray(body.toByteArray())).build();
+        return HttpClient.newHttpClient().send(request,HttpResponse.BodyHandlers.ofString());
+    }
+    private JsonNode json(HttpResponse<String> response,int status) throws Exception { assertThat(response.statusCode()).as(response.body()).isEqualTo(status); return mapper.readTree(response.body().isEmpty() ? "null" : response.body()); }
     private static String key() { return UUID.randomUUID().toString(); }
     private URI uri(String path) { return URI.create("http://127.0.0.1:"+port+path); }
     private HttpResponse<String> mobileGet(String path,String access) throws Exception {
@@ -472,6 +502,9 @@ class OnboardingIT {
         final CookieManager cookies=new CookieManager(null,CookiePolicy.ACCEPT_ALL);
         final HttpClient client=HttpClient.newBuilder().cookieHandler(cookies).followRedirects(HttpClient.Redirect.NEVER).build();
         HttpResponse<String> get(String path) throws Exception { return client.send(HttpRequest.newBuilder(uri(path)).GET().build(),HttpResponse.BodyHandlers.ofString()); }
+        HttpResponse<byte[]> cv(String dossier) throws Exception {
+            return client.send(HttpRequest.newBuilder(uri(TECH_ADMIN+"/"+dossier+"/cv")).GET().build(),HttpResponse.BodyHandlers.ofByteArray());
+        }
         String csrf() throws Exception { return mapper.readTree(get("/api/web/v1/auth/csrf").body()).get("token").asText(); }
         HttpResponse<String> post(String path,Object body) throws Exception { return post(path,body,csrf(),null,null); }
         HttpResponse<String> command(String path,Object body,long version,String key) throws Exception { return post(path,body,csrf(),version,key); }

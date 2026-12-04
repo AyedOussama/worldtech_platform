@@ -16,6 +16,7 @@ import { RUNTIME_CONFIG } from '../../../core/config/runtime-config';
 export type TechnicianAdmissionDetail = GetApiWebV1AdminOnboardingsTechniciansByIdResponse;
 export type ClientAdmissionDetail = GetApiWebV1AdminOnboardingsClientsByIdResponse;
 export type AdmissionKind = 'technicians' | 'clients';
+export type TechnicianDecision = 'approve' | 'request-information' | 'reject';
 
 @Injectable({ providedIn: 'root' })
 export class AdminDirectoryApi {
@@ -34,12 +35,27 @@ export class AdminDirectoryApi {
     return this.http.get<TechnicianAdmissionDetail>(this.admissionUrl('technicians', id), this.headers());
   }
 
+  downloadTechnicianCv(id: string): Observable<Blob> {
+    return this.http.get(`${this.admissionUrl('technicians', id)}/cv`, {
+      headers: { Accept: 'application/pdf' },
+      responseType: 'blob',
+      timeout: 30_000,
+    });
+  }
+
   clientDetail(id: string): Observable<ClientAdmissionDetail> {
     return this.http.get<ClientAdmissionDetail>(this.admissionUrl('clients', id), this.headers());
   }
 
   technicianHistory(id: string): Observable<readonly AdminAdmissionHistoryEvent[]> {
     return this.history('technicians', id);
+  }
+
+  decideTechnician(id: string, decision: TechnicianDecision, reason: string, version: number): Observable<TechnicianAdmissionDetail> {
+    return this.http.post<TechnicianAdmissionDetail>(`${this.admissionUrl('technicians', id)}/${decision}`, { reason }, {
+      headers: { Accept: 'application/json', 'If-Match': `"${version}"` },
+      timeout: 15_000,
+    });
   }
 
   clientHistory(id: string): Observable<readonly AdminAdmissionHistoryEvent[]> {
