@@ -49,7 +49,8 @@ public class IdentityWebSecurityConfiguration {
     @Bean
     DefaultCookieSerializer identityCookieSerializer(
             @Value("${app.identity.cookie-name:__Host-maint-session}") String name,
-            @Value("${app.identity.secure-cookie:true}") boolean secure) {
+            @Value("${app.identity.secure-cookie:true}") boolean secure,
+            @Value("${app.identity.cookie-max-age-seconds:-1}") int cookieMaxAgeSeconds) {
         if (name == null || !name.matches("[A-Za-z0-9_-]{1,80}") || (name.startsWith("__Host-") && !secure)) {
             throw new IllegalArgumentException("Invalid session cookie policy.");
         }
@@ -60,6 +61,9 @@ public class IdentityWebSecurityConfiguration {
         serializer.setUseSecureCookie(secure);
         serializer.setSameSite("Lax");
         serializer.setUseBase64Encoding(false);
+        // -1 conserve un cookie de session ; une valeur positive le rend persistant
+        // sans dépasser la durée absolue de la session serveur.
+        serializer.setCookieMaxAge(cookieMaxAgeSeconds);
         return serializer;
     }
 

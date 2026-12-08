@@ -15,6 +15,12 @@ import type {
   MissionSummaryView,
   SiteView,
 } from '../../../api/generated/types.gen';
+import {
+  matchesMissionFilter,
+  missionDisplayState,
+  type MissionDisplayState,
+  type MissionQueueFilter,
+} from './mission-status';
 import { EmptyState } from '../../../shared/ui/empty-state';
 import { ErrorSummary, type FieldIssue } from '../../../shared/ui/error-summary';
 import { MoneyDisplay } from '../../../shared/ui/money-display';
@@ -61,22 +67,22 @@ export class AdminMissionsPage {
   protected readonly detailLoading = signal(false);
   protected readonly busy = signal(false);
   protected readonly mode = signal<'detail' | 'create'>('detail');
-  protected readonly filter = signal<'ALL' | MissionSummaryView['state']>('ALL');
+  protected readonly filter = signal<MissionQueueFilter>('ALL');
 
   protected readonly formatDateTime = formatDateTime;
   protected readonly formatWindow = formatWindow;
   protected readonly counts = computed(() => {
     const all = this.missions();
-    return {
-      all: all.length,
-      draft: all.filter((mission) => mission.state === 'DRAFT').length,
-      published: all.filter((mission) => mission.state === 'PUBLISHED').length,
-    };
+    const now = Date.now();
+    const draft = all.filter((mission) => missionDisplayState(mission, now) === 'DRAFT').length;
+    const published = all.filter((mission) => missionDisplayState(mission, now) === 'PUBLISHED').length;
+    const expired = all.filter((mission) => missionDisplayState(mission, now) === 'EXPIRED').length;
+    return { all: draft + published, draft, published, expired };
   });
   protected readonly filteredMissions = computed(() => {
     const filter = this.filter();
-    const all = this.missions();
-    return filter === 'ALL' ? all : all.filter((mission) => mission.state === filter);
+    const now = Date.now();
+    return this.missions().filter((mission) => matchesMissionFilter(mission, filter, now));
   });
 
   protected readonly missionForm = new FormGroup({
@@ -122,7 +128,7 @@ export class AdminMissionsPage {
     this.error.set('');
   }
 
-  protected setFilter(filter: 'ALL' | MissionSummaryView['state']): void {
+  protected setFilter(filter: MissionQueueFilter): void {
     this.filter.set(filter);
   }
 
@@ -240,16 +246,20 @@ export class AdminMissionsPage {
     });
   }
 
-  protected stateLabel(state: MissionSummaryView['state']): string {
-    return state === 'DRAFT' ? 'Brouillon' : 'Publiée';
+  protected stateLabel(state: MissionDisplayState): string {
+    return state === 'DRAFT' ? 'Brouillon' : state === 'EXPIRED' ? 'Expirée' : 'Publiée';
   }
 
-  protected stateTone(state: MissionSummaryView['state']): StatusTone {
-    return state === 'DRAFT' ? 'warning' : 'success';
+  protected stateTone(state: MissionDisplayState): StatusTone {
+    return state === 'DRAFT' ? 'warning' : state === 'EXPIRED' ? 'neutral' : 'success';
   }
 
-  protected nextAction(state: MissionSummaryView['state']): string {
-    return state === 'DRAFT' ? 'À publier' : 'Révision possible';
+  protected nextAction(state: MissionDisplayState): string {
+    return state === 'DRAFT' ? 'À publier' : state === 'EXPIRED' ? 'Mission terminée' : 'Révision possible';
+  }
+
+  protected displayState(mission: MissionSummaryView): MissionDisplayState {
+    return missionDisplayState(mission);
   }
 
   protected siteLabel(site: SiteView): string {
@@ -306,7 +316,9 @@ export class AdminMissionsPage {
       next: (page) => {
         this.missions.set(page.items);
         const preferred = preferredId ?? this.selectedId();
-        const selected = page.items.find((mission) => mission.missionId === preferred) ?? page.items[0];
+        const now = Date.now();
+        const visible = page.items.filter((mission) => matchesMissionFilter(mission, this.filter(), now));
+        const selected = visible.find((mission) => mission.missionId === preferred) ?? visible[0];
         if (selected) this.selectMission(selected.missionId);
         else this.resetMissionSelection();
       },

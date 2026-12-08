@@ -36,6 +36,9 @@
     <span class="context-count"><strong>{{ counts().all }}</strong> missions</span>
     <span>{{ counts().draft }} à publier</span>
     <span>{{ counts().published }} publiées</span>
+    @if (counts().expired > 0) {
+      <span>{{ counts().expired }} expirées</span>
+    }
   </div>
   @if (loading()) { <span class="loading" role="status">Chargement…</span> }
 </section>
@@ -48,7 +51,7 @@
   <div class="workspace">
     <aside class="mission-rail" aria-labelledby="queue-title">
       <div class="rail-head">
-        <div><h2 id="queue-title">File de missions</h2><p>{{ filteredMissions().length }} sur {{ counts().all }}</p></div>
+        <div><h2 id="queue-title">File de missions</h2><p>{{ filteredMissions().length }} sur {{ counts().all + counts().expired }}</p></div>
       </div>
       <div class="filters" role="group" aria-label="Filtrer les missions">
         <button type="button" class="filter" [class.active]="filter() === 'ALL'" [attr.aria-pressed]="filter() === 'ALL'" (click)="setFilter('ALL')">
@@ -59,6 +62,9 @@
         </button>
         <button type="button" class="filter" [class.active]="filter() === 'PUBLISHED'" [attr.aria-pressed]="filter() === 'PUBLISHED'" (click)="setFilter('PUBLISHED')">
           Publiées <span>{{ counts().published }}</span>
+        </button>
+        <button type="button" class="filter" [class.active]="filter() === 'EXPIRED'" [attr.aria-pressed]="filter() === 'EXPIRED'" (click)="setFilter('EXPIRED')">
+          Expirées <span>{{ counts().expired }}</span>
         </button>
       </div>
       @if (filteredMissions().length === 0) {
@@ -76,7 +82,7 @@
                   <span>{{ formatWindow(mission.windowStart, mission.windowEnd) }}</span>
                 </span>
                 <span class="mission-meta">
-                  <wt-status-label [label]="stateLabel(mission.state)" [tone]="stateTone(mission.state)" />
+                  <wt-status-label [label]="stateLabel(displayState(mission))" [tone]="stateTone(displayState(mission))" />
                   <span class="version tabular">v{{ mission.version }}</span>
                 </span>
               </button>
@@ -154,7 +160,7 @@
             <p class="mission-id tabular">{{ current.mission.missionId }}</p>
           </div>
           <div class="stage-actions">
-            <wt-status-label [label]="stateLabel(current.mission.state)" [tone]="stateTone(current.mission.state)" />
+            <wt-status-label [label]="stateLabel(displayState(current.mission))" [tone]="stateTone(displayState(current.mission))" />
             <button matButton type="button" [disabled]="busy()" (click)="refreshSelected()">Recharger la mission</button>
           </div>
         </div>
@@ -162,7 +168,7 @@
         <div class="next-action">
           <span class="next-dot" aria-hidden="true"></span>
           <span>Prochaine action</span>
-          <strong>{{ nextAction(current.mission.state) }}</strong>
+          <strong>{{ nextAction(displayState(current.mission)) }}</strong>
         </div>
 
         <dl class="mission-facts">

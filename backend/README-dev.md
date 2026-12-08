@@ -53,6 +53,8 @@ java -jar target/maintenance-api.jar
 
 Profil par défaut `dev`, secrets lus via `MAINT_SECRETS_DIR`. Flyway utilise `maint_migrator` ; JPA utilise exclusivement `maint_app`, `ddl-auto=validate`, `open-in-view=false`. Écoute **127.0.0.1:8080**, arrêt par Ctrl+C. L'application exige désormais une base disponible et ses secrets pour démarrer ; `/health` n'interroge pas la base à chaque appel.
 
+En développement, la session web expire après **8 h d'inactivité** (surchargeable par `MAINT_WEB_SESSION_TIMEOUT`) et le cookie `MAINT_DEV_SESSION` est persistant 8 h, pour ne pas déconnecter le backoffice toutes les 30 min. La limite absolue de 8 h de `auth_session` reste appliquée. Le profil `prod` conserve la politique 30 min/8 h et un cookie de session.
+
 ## Infrastructure, secrets et image
 
 - Windows : `%LOCALAPPDATA%/maintenance-api/dev/.local` ; Linux : `${XDG_STATE_HOME:-~/.local/state}/maintenance-api/dev/.local`. `init-dev.py --verify` vérifie neuf secrets sans les afficher. Ne jamais remplacer des fichiers pour réinitialiser un volume existant.
