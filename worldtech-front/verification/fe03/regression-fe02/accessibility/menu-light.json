@@ -4,7 +4,7 @@
     "version": "4.14.0"
   },
   "url": "http://localhost:4310/dev/admin/tickets",
-  "timestamp": "2026-11-10T18:44:24.563Z",
+  "timestamp": "2026-12-09T09:45:21.192Z",
   "violations": [],
   "incomplete": [
     {
@@ -218,6 +218,7 @@
     "form-field-multiple-labels",
     "html-has-lang",
     "html-lang-valid",
+    "image-alt",
     "label",
     "link-name",
     "meta-viewport",

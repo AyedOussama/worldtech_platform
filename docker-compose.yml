@@ -1,0 +1,117 @@
+# WorldTech — lancement LOCAL complet (développement uniquement, jamais en production).
+#
+#   docker compose up -d --build        # construit et démarre tout
+#   docker compose ps                   # état et santé des services
+#   docker compose logs -f backend      # journaux
+#   docker compose stop                 # arrêt SANS perte de données (ne jamais faire `down -v`)
+#
+# Voir DOCKER.md. Ports choisis pour ne pas entrer en conflit avec d'autres projets (5432/8080/1025/8025).
+#
+# Le nom de projet `maintenance-dev` est celui de backend/infra/compose.dev.yaml : le volume
+# `maintenance-dev_db_data` existant (données de démo, migrations V1..V20) est donc réutilisé.
+# Les secrets sont ceux générés par backend/scripts/init-dev.py, hors dépôt ; ils doivent
+# correspondre aux rôles SQL créés lors de la première initialisation du volume.
+name: maintenance-dev
+
+services:
+  db:
+    # Digests repris de backend/infra/images.lock.env.
+    image: ${DB_IMAGE:-postgis/postgis:18-3.6@sha256:4a43e3c3e5d55b9208240fc71db543b79c638766280c625a425bd0a2390989c4}
+    platform: linux/amd64
+    environment:
+      POSTGRES_DB: maintenance
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+      TZ: UTC
+      PGTZ: UTC
+    ports:
+      - 127.0.0.1:${WORLDTECH_DB_PORT:-5433}:5432
+    volumes:
+      - db_data:/var/lib/postgresql
+      # Exécuté uniquement sur un volume neuf : rôles maint_migrator / maint_app, schéma app, PostGIS.
+      - ./backend/infra/postgres/init.sh:/docker-entrypoint-initdb.d/10-maintenance.sh:ro
+    secrets:
+      - postgres_password
+      - migrator_password
+      - runtime_password
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "maintenance"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+    restart: unless-stopped
+    mem_limit: 1g
+
+  mailpit:
+    image: ${MAILPIT_IMAGE:-axllent/mailpit:v1.32.0@sha256:0790692be935ea4420d085694f7985b1f692ca6a8771ab0e0bd8ba75ac180498}
+    ports:
+      - 127.0.0.1:${WORLDTECH_SMTP_PORT:-1125}:1025
+      - 127.0.0.1:${WORLDTECH_MAILPIT_PORT:-8125}:8025
+    restart: unless-stopped
+    mem_limit: 256m
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.local
+    image: worldtech/maintenance-api:local
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      # Profil dev : Flyway applique les migrations au démarrage avec maint_migrator,
+      # l'application utilise maint_app. Secrets lus par configtree dans /run/secrets.
+      MAINT_SECRETS_DIR: /run/secrets
+      MAINT_JDBC_URL: jdbc:postgresql://db:5432/maintenance
+      SERVER_ADDRESS: 0.0.0.0
+      SERVER_PORT: "8080"
+      SPRING_MAIL_HOST: mailpit
+      SPRING_MAIL_PORT: "1025"
+      # Origine utilisée dans les liens des e-mails (invitation, vérification, mot de passe).
+      MAINT_FRONTEND_ORIGIN: http://localhost:${WORLDTECH_WEB_PORT:-4200}
+      TZ: UTC
+    secrets:
+      - migrator_password
+      - runtime_password
+      - mfa_encryption_key
+    ports:
+      # Port attendu par l'application mobile (127.0.0.1:18080, 10.0.2.2:18080 sur émulateur Android).
+      - 127.0.0.1:${WORLDTECH_API_PORT:-18080}:8080
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+    restart: unless-stopped
+    mem_limit: 1g
+
+  frontend:
+    build:
+      context: ./worldtech-front/app
+    image: worldtech/web:local
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - 127.0.0.1:${WORLDTECH_WEB_PORT:-4200}:8080
+    restart: unless-stopped
+    mem_limit: 128m
+
+secrets:
+  postgres_password:
+    file: ${MAINT_LOCAL_DIR:-${LOCALAPPDATA}/maintenance-api/dev/.local}/secrets/postgres_password
+  migrator_password:
+    file: ${MAINT_LOCAL_DIR:-${LOCALAPPDATA}/maintenance-api/dev/.local}/secrets/migrator_password
+  runtime_password:
+    file: ${MAINT_LOCAL_DIR:-${LOCALAPPDATA}/maintenance-api/dev/.local}/secrets/runtime_password
+  mfa_encryption_key:
+    file: ${MAINT_LOCAL_DIR:-${LOCALAPPDATA}/maintenance-api/dev/.local}/secrets/mfa_encryption_key
+
+volumes:
+  db_data:

@@ -24,26 +24,41 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
+  // Durée minimale d'affichage de la marque. La vérification de session
+  // (stockage sécurisé + /me) démarre immédiatement et tourne en parallèle,
+  // au lieu d'attendre la fin de l'animation comme auparavant (1,9 s + réseau).
+  static const Duration _minimumDisplay = Duration(milliseconds: 1100);
+
   late final AnimationController _progress;
   Timer? _timer;
+  Future<void>? _bootstrap;
 
   @override
   void initState() {
     super.initState();
     _progress = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1600),
+      duration: const Duration(milliseconds: 1000),
     )..forward();
     if (widget.autoNavigate) {
-      _timer = Timer(const Duration(milliseconds: 1900), _goToNext);
+      _timer = Timer(_minimumDisplay, _goToNext);
     }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!widget.autoNavigate || _bootstrap != null) return;
+    final session = context
+        .getInheritedWidgetOfExactType<SessionScope>()
+        ?.notifier;
+    if (session == null) return;
+    _bootstrap = session.bootstrap().catchError((Object _) {});
   }
 
   Future<void> _goToNext() async {
     final session = SessionScope.read(context);
-    try {
-      await session.bootstrap();
-    } catch (_) {}
+    await (_bootstrap ??= session.bootstrap().catchError((Object _) {}));
     if (!mounted) return;
     final route = session.hasSession
         ? session.canDiscover

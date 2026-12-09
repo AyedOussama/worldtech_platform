@@ -13,7 +13,8 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .public-header { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 16px 32px; border-bottom: 1px solid var(--wt-border); }
 .brand { color: var(--wt-text); text-decoration: none; font-size: 1.25rem; font-weight: 600; }
 .theme-picker { display: flex; gap: 8px; align-items: center; color: var(--wt-secondary); font-size: .875rem; }
-.theme-picker select { min-height: 44px; border: 1px solid var(--wt-control-border); border-radius: 8px; padding: 8px 12px; background: var(--wt-surface); color: var(--wt-text); }
+.theme-picker select { min-height: 40px; border: 1px solid var(--wt-control-border); border-radius: 8px; padding: 6px 12px; background: var(--wt-surface); color: var(--wt-text); cursor: pointer; transition: border-color var(--wt-feedback) var(--wt-ease); }
+.theme-picker select:hover { border-color: var(--wt-text); }
 .public-content { min-height: calc(100dvh - 168px); padding: 64px 32px; }
 .status-page, .startup-failure { width: 100%; max-width: 720px; margin: 0 auto; }
 .status-page h1, .startup-failure h1 { font-size: clamp(1.5rem, 4vw, 1.75rem); font-weight: 500; line-height: 1.3; margin: 0 0 16px; }
@@ -42,7 +43,10 @@ svg.wt-icon { width: 18px; height: 18px; stroke-width: 1.5; flex-shrink: 0; vert
 h1, h2, h3, p { overflow-wrap: anywhere; }
 button { cursor: pointer; }
 button:disabled { cursor: default; }
-.panel { background: var(--wt-surface); border: 1px solid var(--wt-border); border-radius: var(--wt-radius-panel); }
+.panel { background: var(--wt-surface); border: 1px solid var(--wt-border); border-radius: var(--wt-radius-panel); box-shadow: var(--wt-shadow-card); }
+// Une seule entrée courte par page routée dans le shell privé.
+.shell-content > :not(router-outlet) { animation: wt-content-enter 220ms var(--wt-ease); }
+@keyframes wt-content-enter { from { opacity: 0; transform: translateY(4px); } }
 .inline-icon { display: inline-flex; align-items: center; gap: 8px; }
 .dialog-section { margin-block: 24px; }
 .dialog-section h3 { margin: 0 0 12px; font-size: 1rem; font-weight: 500; color: var(--wt-text); }
@@ -52,7 +56,16 @@ button:disabled { cursor: default; }
   *, *::before, *::after { animation-duration: 0s !important; transition-duration: 0s !important; scroll-behavior: auto !important; }
 }
 
+.logout-button { --mat-button-text-label-text-color: var(--wt-secondary); }
+.logout-button:hover { --mat-button-text-label-text-color: var(--wt-error); }
+.logout-button .wt-icon { margin-right: 6px; }
+
 @media (max-width: 600px) {
+  // Barre d'espace compacte : libellés gardés pour les lecteurs d'écran, masqués à l'écran.
+  .theme-picker .theme-label, .logout-button .logout-label {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+  }
+  .logout-button .wt-icon { margin-right: 0; }
   .public-header { padding: 12px 16px; gap: 16px; flex-wrap: wrap; }
   .public-content { padding: 40px 16px; }
   .public-footer { padding: 24px 16px; }

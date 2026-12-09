@@ -6,7 +6,9 @@
     <div class="sidebar-inner">
       <div class="sidebar-brand">
         <a class="brand" [routerLink]="preview() ? '/dev' : '/connexion'">
-          <img class="brand-logo" src="/assets/worldtech/login/branding/worldtech_logo_blanc.png"
+          <img class="brand-logo brand-logo-light" src="/assets/worldtech/login/branding/worldtech_logo_sombre.png"
+            width="2172" height="724" alt="WorldTech" />
+          <img class="brand-logo brand-logo-dark" src="/assets/worldtech/login/branding/worldtech_logo_blanc.png"
             width="2172" height="724" alt="WorldTech" />
         </a>
         @if (mobile()) {
@@ -17,9 +19,13 @@
       </div>
       <div class="space-label">{{ spaceLabel() }}</div>
       <nav [attr.aria-label]="spaceLabel()">
-        @for (item of items(); track item.label) {
+        @for (item of items(); track item.label; let index = $index) {
+          @if (startsGroup(index); as group) {
+            <div class="nav-group" aria-hidden="true">{{ group }}</div>
+          }
           @if (item.path) {
             <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page"
+              [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
               class="nav-item" (click)="closeNavigation()">
               <svg [lucideIcon]="item.icon" class="wt-icon" aria-hidden="true"></svg>
               <span>{{ item.label }}</span>
@@ -36,6 +42,14 @@
         @if (preview()) {
           <a routerLink="/dev">Catalogue de développement</a>
           <p>Aucun utilisateur connecté</p>
+        } @else {
+          <div class="account">
+            <span class="account-avatar" aria-hidden="true"><svg lucideUserRound class="wt-icon"></svg></span>
+            <span class="account-copy">
+              <strong>{{ accountLabel() }}</strong>
+              <span>Connecté</span>
+            </span>
+          </div>
         }
       </div>
     </div>
@@ -50,9 +64,15 @@
             <svg lucideMenu class="wt-icon" aria-hidden="true"></svg>
           </button>
         }
-        <span>{{ spaceLabel() }}</span>
+        <nav class="breadcrumb" aria-label="Fil d’Ariane">
+          <span class="breadcrumb-space">{{ spaceLabel() }}</span>
+          @if (currentPage()) {
+            <svg lucideChevronRight class="wt-icon breadcrumb-separator" aria-hidden="true"></svg>
+            <span class="breadcrumb-page" aria-current="page">{{ currentPage() }}</span>
+          }
+        </nav>
       </div>
-      <div class="shell-toolbar-controls"><ng-content select="[shell-actions]" /><wt-theme-picker /></div>
+      <div class="shell-toolbar-controls"><wt-theme-picker /><ng-content select="[shell-actions]" /></div>
     </header>
     @if (preview()) {
       <aside class="preview-notice" aria-label="Environnement de développement">

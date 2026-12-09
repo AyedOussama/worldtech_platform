@@ -37,7 +37,9 @@ class _TechnicianProfileScreenState extends State<TechnicianProfileScreen> {
   bool _saving = false;
   bool _submitting = false;
   bool _pickingCv = false;
-  double _radiusKm = 50;
+  // Notifier dédié : le glissement du curseur ne reconstruit que le curseur
+  // et le résumé, pas tout l'écran à chaque image.
+  final _radius = ValueNotifier<double>(50);
   TechnicianDossier? _dossier;
   List<int>? _pendingCvBytes;
   String? _pendingCvName;
@@ -60,6 +62,7 @@ class _TechnicianProfileScreenState extends State<TechnicianProfileScreen> {
       _phoneController,
       _cityController,
       _skillsController,
+      _radius,
     ]);
   }
 
@@ -79,6 +82,7 @@ class _TechnicianProfileScreenState extends State<TechnicianProfileScreen> {
     _phoneController.dispose();
     _cityController.dispose();
     _skillsController.dispose();
+    _radius.dispose();
     super.dispose();
   }
 
@@ -131,7 +135,7 @@ class _TechnicianProfileScreenState extends State<TechnicianProfileScreen> {
     _phoneController.text = profile.phone ?? '';
     _cityController.text = profile.baseCity ?? '';
     _skillsController.text = profile.declaredSkills.join(', ');
-    _radiusKm = (profile.radiusKm ?? 50).clamp(10, 200).toDouble();
+    _radius.value = (profile.radiusKm ?? 50).clamp(10, 200).toDouble();
   }
 
   Future<void> _persist({required bool submit}) async {
@@ -231,7 +235,7 @@ class _TechnicianProfileScreenState extends State<TechnicianProfileScreen> {
       lastName: optional(_lastNameController),
       phone: optional(_phoneController),
       baseCity: optional(_cityController),
-      radiusKm: _radiusKm.round(),
+      radiusKm: _radius.value.round(),
       declaredSkills: skills,
     );
   }
@@ -487,7 +491,7 @@ class _TechnicianProfileScreenState extends State<TechnicianProfileScreen> {
                                 initials: _initials(),
                                 state: dossier?.state,
                                 active: _session.canDiscover,
-                                radiusKm: _radiusKm.round(),
+                                radiusKm: _radius.value.round(),
                                 hasCv: hasCv,
                                 completion: _completionPercent(hasCv),
                               ),
@@ -504,7 +508,7 @@ class _TechnicianProfileScreenState extends State<TechnicianProfileScreen> {
                             if (dossier != null) ...[
                               _ProfileForm(
                                 editable: _editable && !_busy,
-                                radiusKm: _radiusKm,
+                                radius: _radius,
                                 firstNameController: _firstNameController,
                                 lastNameController: _lastNameController,
                                 phoneController: _phoneController,
@@ -516,7 +520,7 @@ class _TechnicianProfileScreenState extends State<TechnicianProfileScreen> {
                                 pickingCv: _pickingCv,
                                 onPickCv: _pickCv,
                                 onRadiusChanged: (value) =>
-                                    setState(() => _radiusKm = value),
+                                    _radius.value = value,
                               ),
                               const SizedBox(height: 14),
                               _ActionsCard(
@@ -957,7 +961,7 @@ class _HeroStat extends StatelessWidget {
 class _ProfileForm extends StatelessWidget {
   const _ProfileForm({
     required this.editable,
-    required this.radiusKm,
+    required this.radius,
     required this.firstNameController,
     required this.lastNameController,
     required this.phoneController,
@@ -972,7 +976,7 @@ class _ProfileForm extends StatelessWidget {
   });
 
   final bool editable;
-  final double radiusKm;
+  final ValueNotifier<double> radius;
   final TextEditingController firstNameController;
   final TextEditingController lastNameController;
   final TextEditingController phoneController;
@@ -1088,87 +1092,91 @@ class _ProfileForm extends StatelessWidget {
           title: 'Zone d’intervention',
           subtitle: 'La distance maximale autour de votre ville de base.',
           tint: const Color(0xFF7C5CFC),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  const Expanded(
-                    child: Text(
-                      'Rayon sélectionné',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.ink,
+          child: ValueListenableBuilder<double>(
+            valueListenable: radius,
+            builder: (context, radiusKm, _) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Rayon sélectionné',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.ink,
+                        ),
                       ),
                     ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 11,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF7C5CFC).withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.near_me_outlined,
-                          size: 14,
-                          color: Color(0xFF7C5CFC),
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          '${radiusKm.round()} km',
-                          style: const TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF7C5CFC).withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.near_me_outlined,
+                            size: 14,
                             color: Color(0xFF7C5CFC),
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 5),
+                          Text(
+                            '${radiusKm.round()} km',
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF7C5CFC),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    activeTrackColor: const Color(0xFF7C5CFC),
+                    inactiveTrackColor: const Color(0xFFEDE9FF),
+                    thumbColor: Colors.white,
+                    overlayColor: const Color(0xFF7C5CFC)
+                        .withValues(alpha: 0.12),
+                    trackHeight: 4,
+                    thumbShape: const RoundSliderThumbShape(
+                      enabledThumbRadius: 8,
+                      elevation: 2,
                     ),
                   ),
-                ],
-              ),
-              SliderTheme(
-                data: SliderTheme.of(context).copyWith(
-                  activeTrackColor: const Color(0xFF7C5CFC),
-                  inactiveTrackColor: const Color(0xFFEDE9FF),
-                  thumbColor: Colors.white,
-                  overlayColor: const Color(0xFF7C5CFC).withValues(alpha: 0.12),
-                  trackHeight: 4,
-                  thumbShape: const RoundSliderThumbShape(
-                    enabledThumbRadius: 8,
-                    elevation: 2,
+                  child: Slider(
+                    value: radiusKm,
+                    min: 10,
+                    max: 200,
+                    divisions: 19,
+                    label: '${radiusKm.round()} km',
+                    onChanged: editable ? onRadiusChanged : null,
                   ),
                 ),
-                child: Slider(
-                  value: radiusKm,
-                  min: 10,
-                  max: 200,
-                  divisions: 19,
-                  label: '${radiusKm.round()} km',
-                  onChanged: editable ? onRadiusChanged : null,
+                const Row(
+                  children: [
+                    Text(
+                      '10 km',
+                      style: TextStyle(fontSize: 10.5, color: AppColors.muted),
+                    ),
+                    Spacer(),
+                    Text(
+                      '200 km',
+                      style: TextStyle(fontSize: 10.5, color: AppColors.muted),
+                    ),
+                  ],
                 ),
-              ),
-              const Row(
-                children: [
-                  Text(
-                    '10 km',
-                    style: TextStyle(fontSize: 10.5, color: AppColors.muted),
-                  ),
-                  Spacer(),
-                  Text(
-                    '200 km',
-                    style: TextStyle(fontSize: 10.5, color: AppColors.muted),
-                  ),
-                ],
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 14),

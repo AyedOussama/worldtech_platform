@@ -78,3 +78,6 @@ Mouvement court et fonctionnel, sans boucles décoratives ; respecter prefers-re
 ## Passe de qualité
 Suivre les neuf passes d'unslop dans l'ordre pour un écran de référence. Une passe de style ne modifie pas les droits, l'ordre métier ou les données affichées sans raison fonctionnelle.
 Référence : unslop par Damir Sokolovsky (@heydamir), CC BY 4.0. Voir [UNSLOP.md](UNSLOP.md).
+
+## Évolution backoffice — style SaaS clair (09/12/2026)
+Choix utilisateur : navigation latérale claire (256 px) sur la même rampe neutre que le contenu, groupes « Pilotage / Annuaire / Compte », logo `worldtech_logo_sombre.png` en clair et `worldtech_logo_blanc.png` en sombre, bloc de compte en pied de navigation, fil d'Ariane dans la barre supérieure collante. Panneaux à 14 px avec ombres neutres courtes en clair (`--wt-shadow-card`, `--wt-shadow-raised`), aucune ombre en sombre. Titres de page 600, statuts en pastille. L'accent ne marque que la sélection et l'action principale ; les icônes d'indicateurs reprennent la couleur sémantique de leur sens. Une seule entrée de 220 ms par page, neutralisée par `prefers-reduced-motion`.

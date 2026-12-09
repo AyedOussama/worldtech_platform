@@ -24,6 +24,9 @@ app:
     # Cookie persistant en dev : fermer/réouvrir le navigateur ne force plus une reconnexion.
     # La session reste bornée par spring.session.timeout et l'expiration absolue de 8 h.
     cookie-max-age-seconds: 28800
+    # Preuve primaire/MFA « récente » élargie en local : sans écran de réauthentification
+    # en place, 5 min imposaient une reconnexion complète du backoffice. Prod : 5 min.
+    recent-authentication: ${MAINT_RECENT_AUTH:8h}
   mail:
     enabled: true
 spring.mail:

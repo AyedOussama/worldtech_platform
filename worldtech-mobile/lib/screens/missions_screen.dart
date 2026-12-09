@@ -286,66 +286,82 @@ class _MissionsScreenState extends State<MissionsScreen> {
         }
       },
     );
-    final missionsSection = _MissionsSection(
-      missions: _missions,
-      loading: _loading,
-      errorMessage: _errorMessage,
-      radiusKm: _radiusKm,
-      nextCursor: _nextCursor,
-      onRetry: () => _loadMissions(),
-      onLoadMore: () => _loadMissions(append: true),
-      onDetails: () => _comingSoon('Le détail des missions'),
-    );
+    // CustomScrollView + slivers : les cartes de mission sont construites à la
+    // demande pendant le défilement (au lieu d'un Wrap qui construit tout).
     return RefreshIndicator(
       onRefresh: _session.canDiscover ? () => _loadMissions() : _refreshStatus,
       color: AppColors.blue,
-      child: ListView(
+      child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        scrollCacheExtent: const ScrollCacheExtent.pixels(1600),
-        padding: EdgeInsets.fromLTRB(
-          wide ? 34 : 18,
-          wide ? 18 : 10,
-          wide ? 34 : 18,
-          36,
-        ),
-        children: [
-          _HeroBanner(
-            account: account,
-            missions: _missions,
-            radiusKm: _radiusKm,
-            loading: _loading,
+        slivers: [
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              wide ? 34 : 18,
+              wide ? 18 : 10,
+              wide ? 34 : 18,
+              36,
+            ),
+            sliver: SliverMainAxisGroup(
+              slivers: [
+                SliverToBoxAdapter(
+                  child: _HeroBanner(
+                    account: account,
+                    missions: _missions,
+                    radiusKm: _radiusKm,
+                    loading: _loading,
+                  ),
+                ),
+                const SliverToBoxAdapter(child: SizedBox(height: 18)),
+                if (_session.isUnavailable)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: _UnavailableCard(
+                        message:
+                            _session.errorMessage ??
+                            'Le serveur est momentanément injoignable.',
+                        onRetry: _refreshStatus,
+                      ),
+                    ),
+                  ),
+                if (account == null) ...[
+                  if (!_session.isUnavailable)
+                    const SliverToBoxAdapter(child: _LoadingCard()),
+                ] else if (!_session.canDiscover)
+                  SliverToBoxAdapter(
+                    child: _StatusCard(
+                      account: account,
+                      busy: _statusBusy,
+                      onRefresh: _refreshStatus,
+                      onCompleteProfile: _openProfile,
+                    ),
+                  )
+                else ...[
+                  SliverToBoxAdapter(
+                    child: _StatsRow(
+                      missionCount: _missions.length,
+                      radiusKm: _radiusKm,
+                      statusLabel: accountStatusLabel(account.status),
+                      loading: _loading && _missions.isEmpty,
+                    ),
+                  ),
+                  const SliverToBoxAdapter(child: SizedBox(height: 18)),
+                  SliverToBoxAdapter(child: searchCard),
+                  const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                  _MissionsSection(
+                    missions: _missions,
+                    loading: _loading,
+                    errorMessage: _errorMessage,
+                    radiusKm: _radiusKm,
+                    nextCursor: _nextCursor,
+                    onRetry: () => _loadMissions(),
+                    onLoadMore: () => _loadMissions(append: true),
+                    onDetails: () => _comingSoon('Le détail des missions'),
+                  ),
+                ],
+              ],
+            ),
           ),
-          const SizedBox(height: 18),
-          if (_session.isUnavailable) ...[
-            _UnavailableCard(
-              message:
-                  _session.errorMessage ??
-                  'Le serveur est momentanément injoignable.',
-              onRetry: _refreshStatus,
-            ),
-            const SizedBox(height: 14),
-          ],
-          if (account == null) ...[
-            if (!_session.isUnavailable) const _LoadingCard(),
-          ] else if (!_session.canDiscover)
-            _StatusCard(
-              account: account,
-              busy: _statusBusy,
-              onRefresh: _refreshStatus,
-              onCompleteProfile: _openProfile,
-            )
-          else ...[
-            _StatsRow(
-              missionCount: _missions.length,
-              radiusKm: _radiusKm,
-              statusLabel: accountStatusLabel(account.status),
-              loading: _loading && _missions.isEmpty,
-            ),
-            const SizedBox(height: 18),
-            searchCard,
-            const SizedBox(height: 24),
-            missionsSection,
-          ],
         ],
       ),
     );
@@ -1279,12 +1295,18 @@ class _SearchCard extends StatefulWidget {
 
 class _SearchCardState extends State<_SearchCard> {
   late bool _expanded = widget.initiallyExpanded;
+  // Valeur locale pendant le glissement : seul ce bloc se reconstruit ; l'écran
+  // entier n'est notifié qu'au relâchement du curseur (onChangeEnd).
+  late double _draftRadius = widget.radiusKm;
 
   @override
   void didUpdateWidget(covariant _SearchCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.initiallyExpanded != widget.initiallyExpanded) {
       _expanded = widget.initiallyExpanded;
+    }
+    if (oldWidget.radiusKm != widget.radiusKm) {
+      _draftRadius = widget.radiusKm;
     }
   }
 
@@ -1372,7 +1394,7 @@ class _SearchCardState extends State<_SearchCard> {
                   ),
                 ),
                 Text(
-                  '${widget.radiusKm.round()} km',
+                  '${_draftRadius.round()} km',
                   style: const TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w600,
@@ -1459,7 +1481,7 @@ class _SearchCardState extends State<_SearchCard> {
                                   ),
                                   const Spacer(),
                                   Text(
-                                    '${widget.radiusKm.round()} km',
+                                    '${_draftRadius.round()} km',
                                     style: const TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w600,
@@ -1483,12 +1505,17 @@ class _SearchCardState extends State<_SearchCard> {
                                   ),
                                 ),
                                 child: Slider(
-                                  value: widget.radiusKm,
+                                  value: _draftRadius,
                                   min: 10,
                                   max: 200,
                                   divisions: 19,
-                                  label: '${widget.radiusKm.round()} km',
+                                  label: '${_draftRadius.round()} km',
                                   onChanged: widget.busy
+                                      ? null
+                                      : (value) => setState(
+                                          () => _draftRadius = value,
+                                        ),
+                                  onChangeEnd: widget.busy
                                       ? null
                                       : widget.onRadiusChanged,
                                 ),
@@ -1613,119 +1640,155 @@ class _MissionsSection extends StatelessWidget {
   final VoidCallback onLoadMore;
   final VoidCallback onDetails;
 
+  /// Retourne un sliver : la liste n'instancie que les cartes visibles.
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            const Text(
-              'À proximité',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.2,
-                color: AppColors.ink,
-              ),
-            ),
-            if (missions.isNotEmpty) ...[
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: AppColors.softBlue,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  '${missions.length}',
-                  style: const TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.blueDeep,
-                  ),
-                ),
-              ),
-            ],
-            const Spacer(),
-            Text(
-              '${radiusKm.round()} km',
-              style: TextStyle(
-                fontSize: 11.5,
-                color: AppColors.muted.withValues(alpha: 0.85),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverToBoxAdapter(child: _header()),
+        const SliverToBoxAdapter(child: SizedBox(height: 12)),
         if (loading && missions.isEmpty)
-          const _LoadingCard()
+          const SliverToBoxAdapter(child: _LoadingCard())
         else if (errorMessage != null)
-          _ErrorCard(message: errorMessage!, onRetry: onRetry)
+          SliverToBoxAdapter(
+            child: _ErrorCard(message: errorMessage!, onRetry: onRetry),
+          )
         else if (missions.isEmpty)
-          const _EmptyCard()
+          const SliverToBoxAdapter(child: _EmptyCard())
         else
-          LayoutBuilder(
+          SliverLayoutBuilder(
             builder: (context, constraints) {
-              final columns = constraints.maxWidth >= 1180
+              final width = constraints.crossAxisExtent;
+              final columns = width >= 1180
                   ? 3
-                  : constraints.maxWidth >= 720
+                  : width >= 720
                   ? 2
                   : 1;
-              final cardWidth =
-                  (constraints.maxWidth - (columns - 1) * 16) / columns;
-              return Wrap(
-                spacing: 16,
-                runSpacing: 16,
-                children: [
-                  for (final mission in missions)
-                    SizedBox(
-                      width: cardWidth,
-                      child: _MissionCard(
-                        mission: mission,
-                        onDetails: onDetails,
-                      ),
-                    ),
-                ],
+              if (columns == 1) {
+                // Téléphone : liste paresseuse, une carte par ligne.
+                return SliverList.separated(
+                  itemCount: missions.length,
+                  itemBuilder: (context, index) => _MissionCard(
+                    key: ValueKey(missions[index].id),
+                    mission: missions[index],
+                    onDetails: onDetails,
+                  ),
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(height: 16),
+                );
+              }
+              // Tablette / bureau : grille à hauteur libre, lignes construites
+              // à la demande.
+              final rows = (missions.length / columns).ceil();
+              return SliverList.separated(
+                itemCount: rows,
+                itemBuilder: (context, row) {
+                  final start = row * columns;
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (var column = 0; column < columns; column++) ...[
+                        if (column > 0) const SizedBox(width: 16),
+                        Expanded(
+                          child: start + column < missions.length
+                              ? _MissionCard(
+                                  key: ValueKey(missions[start + column].id),
+                                  mission: missions[start + column],
+                                  onDetails: onDetails,
+                                )
+                              : const SizedBox.shrink(),
+                        ),
+                      ],
+                    ],
+                  );
+                },
+                separatorBuilder: (context, index) =>
+                    const SizedBox(height: 16),
               );
             },
           ),
-        if (nextCursor != null && missions.isNotEmpty) ...[
-          const SizedBox(height: 14),
-          Center(
-            child: OutlinedButton.icon(
-              onPressed: loading ? null : onLoadMore,
-              icon: loading
-                  ? const SizedBox(
-                      width: 15,
-                      height: 15,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.expand_more_rounded, size: 18),
-              label: Text(
-                loading ? 'Chargement…' : 'Afficher plus de missions',
-              ),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.blueDeep,
-                side: const BorderSide(color: AppColors.border, width: 1.2),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 12,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
+        if (nextCursor != null && missions.isNotEmpty)
+          SliverToBoxAdapter(child: _loadMore()),
+      ],
+    );
+  }
+
+  Widget _header() {
+    return Row(
+      children: [
+        const Text(
+          'À proximité',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.2,
+            color: AppColors.ink,
+          ),
+        ),
+        if (missions.isNotEmpty) ...[
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: AppColors.softBlue,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              '${missions.length}',
+              style: const TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                color: AppColors.blueDeep,
               ),
             ),
           ),
         ],
+        const Spacer(),
+        Text(
+          '${radiusKm.round()} km',
+          style: TextStyle(
+            fontSize: 11.5,
+            color: AppColors.muted.withValues(alpha: 0.85),
+          ),
+        ),
       ],
+    );
+  }
+
+  Widget _loadMore() {
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Center(
+        child: OutlinedButton.icon(
+          onPressed: loading ? null : onLoadMore,
+          icon: loading
+              ? const SizedBox(
+                  width: 15,
+                  height: 15,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.expand_more_rounded, size: 18),
+          label: Text(loading ? 'Chargement…' : 'Afficher plus de missions'),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: AppColors.blueDeep,
+            side: const BorderSide(color: AppColors.border, width: 1.2),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
 
 class _MissionCard extends StatelessWidget {
-  const _MissionCard({required this.mission, required this.onDetails});
+  const _MissionCard({
+    super.key,
+    required this.mission,
+    required this.onDetails,
+  });
 
   final MissionSummary mission;
   final VoidCallback onDetails;

@@ -1,5 +1,102 @@
 {
-  "violations": [],
+  "violations": [
+    {
+      "id": "target-size",
+      "impact": "serious",
+      "tags": [
+        "cat.sensory-and-visual-cues",
+        "wcag22aa",
+        "wcag258",
+        "EN-301-549v4",
+        "EN-9.2.5.8"
+      ],
+      "description": "Ensure touch targets have sufficient size and space",
+      "help": "All touch targets must be 24px large, or leave sufficient space",
+      "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/target-size?application=playwright",
+      "nodes": [
+        {
+          "any": [
+            {
+              "id": "target-size",
+              "data": {
+                "minSize": 24,
+                "width": 213.8,
+                "height": 22.2
+              },
+              "relatedNodes": [],
+              "impact": "serious",
+              "message": "Target has insufficient size (213.8px by 22.2px, should be at least 24px by 24px)"
+            },
+            {
+              "id": "target-offset",
+              "data": {
+                "closestOffset": 22.2,
+                "minOffset": 24
+              },
+              "relatedNodes": [
+                {
+                  "html": "<a _ngcontent-ng-c3712697242=\"\" href=\"#login-password\">Renseignez votre mot de passe</a>",
+                  "target": [
+                    "a[href$=\"#login-password\"]"
+                  ]
+                }
+              ],
+              "impact": "serious",
+              "message": "Target has insufficient space to its closest neighbors. Safe clickable space has a diameter of 22.2px instead of at least 24px."
+            }
+          ],
+          "all": [],
+          "none": [],
+          "impact": "serious",
+          "html": "<a _ngcontent-ng-c3712697242=\"\" href=\"#login-email\">Renseignez une adresse email valide</a>",
+          "target": [
+            "a[href$=\"#login-email\"]"
+          ],
+          "failureSummary": "Fix any of the following:\n  Target has insufficient size (213.8px by 22.2px, should be at least 24px by 24px)\n  Target has insufficient space to its closest neighbors. Safe clickable space has a diameter of 22.2px instead of at least 24px."
+        },
+        {
+          "any": [
+            {
+              "id": "target-size",
+              "data": {
+                "minSize": 24,
+                "width": 181,
+                "height": 22.2
+              },
+              "relatedNodes": [],
+              "impact": "serious",
+              "message": "Target has insufficient size (181px by 22.2px, should be at least 24px by 24px)"
+            },
+            {
+              "id": "target-offset",
+              "data": {
+                "closestOffset": 22.2,
+                "minOffset": 24
+              },
+              "relatedNodes": [
+                {
+                  "html": "<a _ngcontent-ng-c3712697242=\"\" href=\"#login-email\">Renseignez une adresse email valide</a>",
+                  "target": [
+                    "a[href$=\"#login-email\"]"
+                  ]
+                }
+              ],
+              "impact": "serious",
+              "message": "Target has insufficient space to its closest neighbors. Safe clickable space has a diameter of 22.2px instead of at least 24px."
+            }
+          ],
+          "all": [],
+          "none": [],
+          "impact": "serious",
+          "html": "<a _ngcontent-ng-c3712697242=\"\" href=\"#login-password\">Renseignez votre mot de passe</a>",
+          "target": [
+            "a[href$=\"#login-password\"]"
+          ],
+          "failureSummary": "Fix any of the following:\n  Target has insufficient size (181px by 22.2px, should be at least 24px by 24px)\n  Target has insufficient space to its closest neighbors. Safe clickable space has a diameter of 22.2px instead of at least 24px."
+        }
+      ]
+    }
+  ],
   "incomplete": [
     {
       "id": "color-contrast",
@@ -26,24 +123,31 @@
               "id": "color-contrast",
               "data": {
                 "contrastRatio": 0,
-                "fontSize": "12.0pt (16px)",
+                "fontSize": "10.3pt (13.68px)",
                 "fontWeight": "normal",
-                "messageKey": "emptyValue",
+                "messageKey": "bgGradient",
                 "expectedContrastRatio": "4.5:1"
               },
-              "relatedNodes": [],
+              "relatedNodes": [
+                {
+                  "html": "<section _ngcontent-ng-c3465083925=\"\" aria-labelledby=\"worldtech-intro\" class=\"scene\">",
+                  "target": [
+                    ".scene"
+                  ]
+                }
+              ],
               "impact": "serious",
-              "message": "Element has no value; test color contrast with a value entered"
+              "message": "Element's background color could not be determined due to a background gradient"
             }
           ],
           "all": [],
           "none": [],
           "impact": "serious",
-          "html": "<input matinput=\"\" id=\"login-email\" type=\"email\" formcontrolname=\"email\" autocomplete=\"username\" inputmode=\"email\" maxlength=\"254\" required=\"\" class=\"mat-mdc-input-elemen...\" aria-required=\"true\" aria-describedby=\"mat-mdc-error-0\" style=\"\">",
+          "html": "<p _ngcontent-ng-c3465083925=\"\">La plateforme des interventions IT,<br _ngcontent-ng-c3465083925=\"\">partout dans le monde</p>",
           "target": [
-            "#login-email"
+            ".masthead > p"
           ],
-          "failureSummary": "Fix any of the following:\n  Element has no value; test color contrast with a value entered"
+          "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
         },
         {
           "any": [
@@ -51,24 +155,543 @@
               "id": "color-contrast",
               "data": {
                 "contrastRatio": 0,
-                "fontSize": "12.0pt (16px)",
-                "fontWeight": "normal",
-                "messageKey": "emptyValue",
-                "expectedContrastRatio": "4.5:1"
+                "fontSize": "24.8pt (33.12px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "3:1"
               },
-              "relatedNodes": [],
+              "relatedNodes": [
+                {
+                  "html": "<section _ngcontent-ng-c3465083925=\"\" aria-labelledby=\"worldtech-intro\" class=\"scene\">",
+                  "target": [
+                    ".scene"
+                  ]
+                }
+              ],
               "impact": "serious",
-              "message": "Element has no value; test color contrast with a value entered"
+              "message": "Element's background color could not be determined due to a background gradient"
             }
           ],
           "all": [],
           "none": [],
           "impact": "serious",
-          "html": "<input matinput=\"\" id=\"login-password\" formcontrolname=\"password\" autocomplete=\"current-password\" maxlength=\"256\" required=\"\" class=\"mat-mdc-input-elemen...\" type=\"password\" aria-required=\"true\" aria-describedby=\"mat-mdc-error-1\" style=\"\">",
+          "html": "<span _ngcontent-ng-c3465083925=\"\" class=\"line\">Gérez et réalisez</span>",
           "target": [
-            "#login-password"
+            ".line:nth-child(1)"
           ],
-          "failureSummary": "Fix any of the following:\n  Element has no value; test color contrast with a value entered"
+          "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+        },
+        {
+          "any": [
+            {
+              "id": "color-contrast",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "24.8pt (33.12px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "3:1"
+              },
+              "relatedNodes": [
+                {
+                  "html": "<section _ngcontent-ng-c3465083925=\"\" aria-labelledby=\"worldtech-intro\" class=\"scene\">",
+                  "target": [
+                    ".scene"
+                  ]
+                }
+              ],
+              "impact": "serious",
+              "message": "Element's background color could not be determined due to a background gradient"
+            }
+          ],
+          "all": [],
+          "none": [],
+          "impact": "serious",
+          "html": "<span _ngcontent-ng-c3465083925=\"\" class=\"line\">vos <em _ngcontent-ng-c3465083925=\"\">interventions</em></span>",
+          "target": [
+            ".line:nth-child(2)"
+          ],
+          "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+        },
+        {
+          "any": [
+            {
+              "id": "color-contrast",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "24.8pt (33.12px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "3:1"
+              },
+              "relatedNodes": [
+                {
+                  "html": "<section _ngcontent-ng-c3465083925=\"\" aria-labelledby=\"worldtech-intro\" class=\"scene\">",
+                  "target": [
+                    ".scene"
+                  ]
+                }
+              ],
+              "impact": "serious",
+              "message": "Element's background color could not be determined due to a background gradient"
+            }
+          ],
+          "all": [],
+          "none": [],
+          "impact": "serious",
+          "html": "<em _ngcontent-ng-c3465083925=\"\">interventions</em>",
+          "target": [
+            ".line:nth-child(2) > em"
+          ],
+          "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+        },
+        {
+          "any": [
+            {
+              "id": "color-contrast",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "24.8pt (33.12px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "3:1"
+              },
+              "relatedNodes": [
+                {
+                  "html": "<section _ngcontent-ng-c3465083925=\"\" aria-labelledby=\"worldtech-intro\" class=\"scene\">",
+                  "target": [
+                    ".scene"
+                  ]
+                }
+              ],
+              "impact": "serious",
+              "message": "Element's background color could not be determined due to a background gradient"
+            }
+          ],
+          "all": [],
+          "none": [],
+          "impact": "serious",
+          "html": "<span _ngcontent-ng-c3465083925=\"\" class=\"line\"><em _ngcontent-ng-c3465083925=\"\">IT</em> en toute simplicité</span>",
+          "target": [
+            ".line:nth-child(3)"
+          ],
+          "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+        },
+        {
+          "any": [
+            {
+              "id": "color-contrast",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "24.8pt (33.12px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "3:1"
+              },
+              "relatedNodes": [
+                {
+                  "html": "<section _ngcontent-ng-c3465083925=\"\" aria-labelledby=\"worldtech-intro\" class=\"scene\">",
+                  "target": [
+                    ".scene"
+                  ]
+                }
+              ],
+              "impact": "serious",
+              "message": "Element's background color could not be determined due to a background gradient"
+            }
+          ],
+          "all": [],
+          "none": [],
+          "impact": "serious",
+          "html": "<em _ngcontent-ng-c3465083925=\"\">IT</em>",
+          "target": [
+            ".line:nth-child(3) > em"
+          ],
+          "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+        },
+        {
+          "any": [
+            {
+              "id": "color-contrast",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "9.9pt (13.248px)",
+                "fontWeight": "normal",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              },
+              "relatedNodes": [
+                {
+                  "html": "<section _ngcontent-ng-c3465083925=\"\" aria-labelledby=\"worldtech-intro\" class=\"scene\">",
+                  "target": [
+                    ".scene"
+                  ]
+                }
+              ],
+              "impact": "serious",
+              "message": "Element's background color could not be determined due to a background gradient"
+            }
+          ],
+          "all": [],
+          "none": [],
+          "impact": "serious",
+          "html": "<p _ngcontent-ng-c3465083925=\"\">La plateforme WORLDTECH connecte entreprises et techniciens pour des missions IT efficaces, partout et à tout moment.</p>",
+          "target": [
+            ".editorial > p"
+          ],
+          "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+        },
+        {
+          "any": [
+            {
+              "id": "color-contrast",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "9.9pt (13.248px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              },
+              "relatedNodes": [
+                {
+                  "html": "<li _ngcontent-ng-c3465083925=\"\" class=\"missions\"><span _ngcontent-ng-c3465083925=\"\" class=\"domain-icon\"><img _ngcontent-ng-c3465083925=\"\" src=\"/assets/worldtech/login/icons/ic_mission.svg\" width=\"22\" height=\"22\" alt=\"\"></span>Missions IT</li>",
+                  "target": [
+                    ".missions"
+                  ]
+                }
+              ],
+              "impact": "serious",
+              "message": "Element's background color could not be determined due to a background gradient"
+            }
+          ],
+          "all": [],
+          "none": [],
+          "impact": "serious",
+          "html": "<li _ngcontent-ng-c3465083925=\"\" class=\"missions\"><span _ngcontent-ng-c3465083925=\"\" class=\"domain-icon\"><img _ngcontent-ng-c3465083925=\"\" src=\"/assets/worldtech/login/icons/ic_mission.svg\" width=\"22\" height=\"22\" alt=\"\"></span>Missions IT</li>",
+          "target": [
+            ".missions"
+          ],
+          "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+        },
+        {
+          "any": [
+            {
+              "id": "color-contrast",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "9.9pt (13.248px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              },
+              "relatedNodes": [
+                {
+                  "html": "<li _ngcontent-ng-c3465083925=\"\" class=\"networks\"><span _ngcontent-ng-c3465083925=\"\" class=\"domain-icon\"><img _ngcontent-ng-c3465083925=\"\" src=\"/assets/worldtech/login/icons/ic_reseaux.svg\" width=\"22\" height=\"22\" alt=\"\"></span>Réseaux</li>",
+                  "target": [
+                    ".networks"
+                  ]
+                }
+              ],
+              "impact": "serious",
+              "message": "Element's background color could not be determined due to a background gradient"
+            }
+          ],
+          "all": [],
+          "none": [],
+          "impact": "serious",
+          "html": "<li _ngcontent-ng-c3465083925=\"\" class=\"networks\"><span _ngcontent-ng-c3465083925=\"\" class=\"domain-icon\"><img _ngcontent-ng-c3465083925=\"\" src=\"/assets/worldtech/login/icons/ic_reseaux.svg\" width=\"22\" height=\"22\" alt=\"\"></span>Réseaux</li>",
+          "target": [
+            ".networks"
+          ],
+          "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+        },
+        {
+          "any": [
+            {
+              "id": "color-contrast",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "9.9pt (13.248px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              },
+              "relatedNodes": [
+                {
+                  "html": "<li _ngcontent-ng-c3465083925=\"\" class=\"systems\"><span _ngcontent-ng-c3465083925=\"\" class=\"domain-icon\"><img _ngcontent-ng-c3465083925=\"\" src=\"/assets/worldtech/login/icons/ic_systemes.svg\" width=\"22\" height=\"22\" alt=\"\"></span>Systèmes</li>",
+                  "target": [
+                    ".systems"
+                  ]
+                }
+              ],
+              "impact": "serious",
+              "message": "Element's background color could not be determined due to a background gradient"
+            }
+          ],
+          "all": [],
+          "none": [],
+          "impact": "serious",
+          "html": "<li _ngcontent-ng-c3465083925=\"\" class=\"systems\"><span _ngcontent-ng-c3465083925=\"\" class=\"domain-icon\"><img _ngcontent-ng-c3465083925=\"\" src=\"/assets/worldtech/login/icons/ic_systemes.svg\" width=\"22\" height=\"22\" alt=\"\"></span>Systèmes</li>",
+          "target": [
+            ".systems"
+          ],
+          "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+        },
+        {
+          "any": [
+            {
+              "id": "color-contrast",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "9.9pt (13.248px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              },
+              "relatedNodes": [
+                {
+                  "html": "<li _ngcontent-ng-c3465083925=\"\" class=\"support\"><span _ngcontent-ng-c3465083925=\"\" class=\"domain-icon\"><img _ngcontent-ng-c3465083925=\"\" src=\"/assets/worldtech/login/icons/ic_support.svg\" width=\"22\" height=\"22\" alt=\"\"></span>Support</li>",
+                  "target": [
+                    ".support"
+                  ]
+                }
+              ],
+              "impact": "serious",
+              "message": "Element's background color could not be determined due to a background gradient"
+            }
+          ],
+          "all": [],
+          "none": [],
+          "impact": "serious",
+          "html": "<li _ngcontent-ng-c3465083925=\"\" class=\"support\"><span _ngcontent-ng-c3465083925=\"\" class=\"domain-icon\"><img _ngcontent-ng-c3465083925=\"\" src=\"/assets/worldtech/login/icons/ic_support.svg\" width=\"22\" height=\"22\" alt=\"\"></span>Support</li>",
+          "target": [
+            ".support"
+          ],
+          "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+        },
+        {
+          "any": [
+            {
+              "id": "color-contrast",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "10.3pt (13.68px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              },
+              "relatedNodes": [
+                {
+                  "html": "<ul _ngcontent-ng-c3465083925=\"\" aria-label=\"Les interventions WorldTech\" class=\"benefits\">",
+                  "target": [
+                    ".benefits"
+                  ]
+                }
+              ],
+              "impact": "serious",
+              "message": "Element's background color could not be determined due to a background gradient"
+            }
+          ],
+          "all": [],
+          "none": [],
+          "impact": "serious",
+          "html": "<h3 _ngcontent-ng-c3465083925=\"\">Interventions rapides</h3>",
+          "target": [
+            "li:nth-child(1) > div > h3"
+          ],
+          "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+        },
+        {
+          "any": [
+            {
+              "id": "color-contrast",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "8.6pt (11.52px)",
+                "fontWeight": "normal",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              },
+              "relatedNodes": [
+                {
+                  "html": "<ul _ngcontent-ng-c3465083925=\"\" aria-label=\"Les interventions WorldTech\" class=\"benefits\">",
+                  "target": [
+                    ".benefits"
+                  ]
+                }
+              ],
+              "impact": "serious",
+              "message": "Element's background color could not be determined due to a background gradient"
+            }
+          ],
+          "all": [],
+          "none": [],
+          "impact": "serious",
+          "html": "<p _ngcontent-ng-c3465083925=\"\">Planifiez, suivez et clôturez vos missions IT.</p>",
+          "target": [
+            "li:nth-child(1) > div > p"
+          ],
+          "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+        },
+        {
+          "any": [
+            {
+              "id": "color-contrast",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "10.3pt (13.68px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              },
+              "relatedNodes": [
+                {
+                  "html": "<ul _ngcontent-ng-c3465083925=\"\" aria-label=\"Les interventions WorldTech\" class=\"benefits\">",
+                  "target": [
+                    ".benefits"
+                  ]
+                }
+              ],
+              "impact": "serious",
+              "message": "Element's background color could not be determined due to a background gradient"
+            }
+          ],
+          "all": [],
+          "none": [],
+          "impact": "serious",
+          "html": "<h3 _ngcontent-ng-c3465083925=\"\">Couverture internationale</h3>",
+          "target": [
+            "li:nth-child(2) > div > h3"
+          ],
+          "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+        },
+        {
+          "any": [
+            {
+              "id": "color-contrast",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "8.6pt (11.52px)",
+                "fontWeight": "normal",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              },
+              "relatedNodes": [
+                {
+                  "html": "<ul _ngcontent-ng-c3465083925=\"\" aria-label=\"Les interventions WorldTech\" class=\"benefits\">",
+                  "target": [
+                    ".benefits"
+                  ]
+                }
+              ],
+              "impact": "serious",
+              "message": "Element's background color could not be determined due to a background gradient"
+            }
+          ],
+          "all": [],
+          "none": [],
+          "impact": "serious",
+          "html": "<p _ngcontent-ng-c3465083925=\"\">Un réseau de techniciens partout dans le monde.</p>",
+          "target": [
+            "li:nth-child(2) > div > p"
+          ],
+          "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+        },
+        {
+          "any": [
+            {
+              "id": "color-contrast",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "10.3pt (13.68px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              },
+              "relatedNodes": [
+                {
+                  "html": "<ul _ngcontent-ng-c3465083925=\"\" aria-label=\"Les interventions WorldTech\" class=\"benefits\">",
+                  "target": [
+                    ".benefits"
+                  ]
+                }
+              ],
+              "impact": "serious",
+              "message": "Element's background color could not be determined due to a background gradient"
+            }
+          ],
+          "all": [],
+          "none": [],
+          "impact": "serious",
+          "html": "<h3 _ngcontent-ng-c3465083925=\"\">Multi-technologies</h3>",
+          "target": [
+            "li:nth-child(3) > div > h3"
+          ],
+          "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+        },
+        {
+          "any": [
+            {
+              "id": "color-contrast",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "8.6pt (11.52px)",
+                "fontWeight": "normal",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              },
+              "relatedNodes": [
+                {
+                  "html": "<ul _ngcontent-ng-c3465083925=\"\" aria-label=\"Les interventions WorldTech\" class=\"benefits\">",
+                  "target": [
+                    ".benefits"
+                  ]
+                }
+              ],
+              "impact": "serious",
+              "message": "Element's background color could not be determined due to a background gradient"
+            }
+          ],
+          "all": [],
+          "none": [],
+          "impact": "serious",
+          "html": "<p _ngcontent-ng-c3465083925=\"\">Réseaux, systèmes, infrastructure et support utilisateur.</p>",
+          "target": [
+            "li:nth-child(3) > div > p"
+          ],
+          "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+        },
+        {
+          "any": [
+            {
+              "id": "color-contrast",
+              "data": {
+                "contrastRatio": 0,
+                "fontSize": "11.6pt (15.5px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
+                "expectedContrastRatio": "4.5:1"
+              },
+              "relatedNodes": [
+                {
+                  "html": "<button _ngcontent-ng-c1800416082=\"\" type=\"submit\" class=\"primary\">",
+                  "target": [
+                    ".primary"
+                  ]
+                }
+              ],
+              "impact": "serious",
+              "message": "Element's background color could not be determined due to a background gradient"
+            }
+          ],
+          "all": [],
+          "none": [],
+          "impact": "serious",
+          "html": "<span _ngcontent-ng-c1800416082=\"\">Se connecter</span>",
+          "target": [
+            ".primary > span"
+          ],
+          "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
         }
       ]
     }

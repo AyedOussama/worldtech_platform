@@ -1,5 +1,102 @@
 {
-  "violations": [],
+  "violations": [
+    {
+      "id": "target-size",
+      "impact": "serious",
+      "tags": [
+        "cat.sensory-and-visual-cues",
+        "wcag22aa",
+        "wcag258",
+        "EN-301-549v4",
+        "EN-9.2.5.8"
+      ],
+      "description": "Ensure touch targets have sufficient size and space",
+      "help": "All touch targets must be 24px large, or leave sufficient space",
+      "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/target-size?application=playwright",
+      "nodes": [
+        {
+          "any": [
+            {
+              "id": "target-size",
+              "data": {
+                "minSize": 24,
+                "width": 213.8,
+                "height": 22.2
+              },
+              "relatedNodes": [],
+              "impact": "serious",
+              "message": "Target has insufficient size (213.8px by 22.2px, should be at least 24px by 24px)"
+            },
+            {
+              "id": "target-offset",
+              "data": {
+                "closestOffset": 22.2,
+                "minOffset": 24
+              },
+              "relatedNodes": [
+                {
+                  "html": "<a _ngcontent-ng-c3712697242=\"\" href=\"#login-password\">Renseignez votre mot de passe</a>",
+                  "target": [
+                    "a[href$=\"#login-password\"]"
+                  ]
+                }
+              ],
+              "impact": "serious",
+              "message": "Target has insufficient space to its closest neighbors. Safe clickable space has a diameter of 22.2px instead of at least 24px."
+            }
+          ],
+          "all": [],
+          "none": [],
+          "impact": "serious",
+          "html": "<a _ngcontent-ng-c3712697242=\"\" href=\"#login-email\">Renseignez une adresse email valide</a>",
+          "target": [
+            "a[href$=\"#login-email\"]"
+          ],
+          "failureSummary": "Fix any of the following:\n  Target has insufficient size (213.8px by 22.2px, should be at least 24px by 24px)\n  Target has insufficient space to its closest neighbors. Safe clickable space has a diameter of 22.2px instead of at least 24px."
+        },
+        {
+          "any": [
+            {
+              "id": "target-size",
+              "data": {
+                "minSize": 24,
+                "width": 181,
+                "height": 22.2
+              },
+              "relatedNodes": [],
+              "impact": "serious",
+              "message": "Target has insufficient size (181px by 22.2px, should be at least 24px by 24px)"
+            },
+            {
+              "id": "target-offset",
+              "data": {
+                "closestOffset": 22.2,
+                "minOffset": 24
+              },
+              "relatedNodes": [
+                {
+                  "html": "<a _ngcontent-ng-c3712697242=\"\" href=\"#login-email\">Renseignez une adresse email valide</a>",
+                  "target": [
+                    "a[href$=\"#login-email\"]"
+                  ]
+                }
+              ],
+              "impact": "serious",
+              "message": "Target has insufficient space to its closest neighbors. Safe clickable space has a diameter of 22.2px instead of at least 24px."
+            }
+          ],
+          "all": [],
+          "none": [],
+          "impact": "serious",
+          "html": "<a _ngcontent-ng-c3712697242=\"\" href=\"#login-password\">Renseignez votre mot de passe</a>",
+          "target": [
+            "a[href$=\"#login-password\"]"
+          ],
+          "failureSummary": "Fix any of the following:\n  Target has insufficient size (181px by 22.2px, should be at least 24px by 24px)\n  Target has insufficient space to its closest neighbors. Safe clickable space has a diameter of 22.2px instead of at least 24px."
+        }
+      ]
+    }
+  ],
   "incomplete": [
     {
       "id": "color-contrast",
@@ -26,49 +123,31 @@
               "id": "color-contrast",
               "data": {
                 "contrastRatio": 0,
-                "fontSize": "12.0pt (16px)",
-                "fontWeight": "normal",
-                "messageKey": "emptyValue",
+                "fontSize": "11.6pt (15.5px)",
+                "fontWeight": "bold",
+                "messageKey": "bgGradient",
                 "expectedContrastRatio": "4.5:1"
               },
-              "relatedNodes": [],
+              "relatedNodes": [
+                {
+                  "html": "<button _ngcontent-ng-c1800416082=\"\" type=\"submit\" class=\"primary\">",
+                  "target": [
+                    ".primary"
+                  ]
+                }
+              ],
               "impact": "serious",
-              "message": "Element has no value; test color contrast with a value entered"
+              "message": "Element's background color could not be determined due to a background gradient"
             }
           ],
           "all": [],
           "none": [],
           "impact": "serious",
-          "html": "<input matinput=\"\" id=\"login-email\" type=\"email\" formcontrolname=\"email\" autocomplete=\"username\" inputmode=\"email\" maxlength=\"254\" required=\"\" class=\"mat-mdc-input-elemen...\" aria-required=\"true\" aria-describedby=\"mat-mdc-error-0\" style=\"\">",
+          "html": "<span _ngcontent-ng-c1800416082=\"\">Se connecter</span>",
           "target": [
-            "#login-email"
+            ".primary > span"
           ],
-          "failureSummary": "Fix any of the following:\n  Element has no value; test color contrast with a value entered"
-        },
-        {
-          "any": [
-            {
-              "id": "color-contrast",
-              "data": {
-                "contrastRatio": 0,
-                "fontSize": "12.0pt (16px)",
-                "fontWeight": "normal",
-                "messageKey": "emptyValue",
-                "expectedContrastRatio": "4.5:1"
-              },
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element has no value; test color contrast with a value entered"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": "serious",
-          "html": "<input matinput=\"\" id=\"login-password\" formcontrolname=\"password\" autocomplete=\"current-password\" maxlength=\"256\" required=\"\" class=\"mat-mdc-input-elemen...\" type=\"password\" aria-required=\"true\" aria-describedby=\"mat-mdc-error-1\" style=\"\">",
-          "target": [
-            "#login-password"
-          ],
-          "failureSummary": "Fix any of the following:\n  Element has no value; test color contrast with a value entered"
+          "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
         }
       ]
     }

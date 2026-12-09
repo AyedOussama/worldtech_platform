@@ -17,23 +17,24 @@
 html {
   color-scheme: light;
   --wt-font: 'IBM Plex Sans', system-ui, sans-serif;
-  --wt-background: light-dark(#f8f9fb, #111317);
-  --wt-surface: light-dark(#fff, #191c22);
-  --wt-selected: light-dark(#edf1f7, #262c36);
+  --wt-background: light-dark(#f4f6f9, #0f1115);
+  --wt-surface: light-dark(#fff, #171a20);
+  --wt-selected: light-dark(#eef1f6, #232833);
   --wt-text: light-dark(#171a20, #f3f4f6);
   --wt-secondary: light-dark(#505967, #b4bbc6);
   --wt-muted: light-dark(#636d7d, #929ba9);
-  --wt-border: light-dark(#e3e6eb, #303641);
+  --wt-border: light-dark(#e4e7ec, #2a2f39);
   --wt-control-border: light-dark(#7c8799, #738198);
   --wt-accent: light-dark(#2457d6, #8cadff);
   --wt-on-accent: light-dark(#fff, #111317);
-  --wt-sidebar: light-dark(#2457d6, #142f6a);
-  --wt-sidebar-text: #f7f9ff;
-  --wt-sidebar-muted: #d5e0fb;
-  --wt-sidebar-hover: #ffffff1f;
-  --wt-sidebar-active: #ffffff30;
-  --wt-sidebar-border: #ffffff33;
-  --wt-sidebar-indicator: #8fe8e2;
+  // Navigation claire : même rampe neutre que le contenu, l'accent ne marque que la sélection.
+  --wt-sidebar: light-dark(#fff, #13161b);
+  --wt-sidebar-text: var(--wt-text);
+  --wt-sidebar-muted: var(--wt-secondary);
+  --wt-sidebar-hover: var(--wt-selected);
+  --wt-sidebar-active: var(--wt-info-surface);
+  --wt-sidebar-border: var(--wt-border);
+  --wt-sidebar-indicator: var(--wt-accent);
   --wt-error: light-dark(#b42318, #ffb4ab);
   --wt-error-surface: light-dark(#fff1ef, #382220);
   --wt-success: light-dark(#146c43, #83dbae);
@@ -42,7 +43,10 @@ html {
   --wt-warning-surface: light-dark(#fff5df, #342b1c);
   --wt-info-surface: light-dark(#edf2ff, #202c45);
   --wt-radius-control: 8px;
-  --wt-radius-panel: 12px;
+  --wt-radius-panel: 14px;
+  // Ombres neutres et courtes en clair ; en sombre, la profondeur vient des surfaces.
+  --wt-shadow-card: 0 1px 2px light-dark(#1018280d, transparent), 0 1px 3px light-dark(#1018280a, transparent);
+  --wt-shadow-raised: 0 6px 16px light-dark(#10182714, transparent), 0 1px 3px light-dark(#1018280d, transparent);
   --wt-feedback: 140ms;
   --wt-ease: cubic-bezier(.22, 1, .36, 1);
 }

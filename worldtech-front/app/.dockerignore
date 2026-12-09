@@ -1,0 +1,14 @@
+node_modules
+dist
+.angular
+out-tsc
+coverage
+test-results
+playwright-report
+.vitest
+*.log
+*.log.err
+.env
+.env.*
+Dockerfile
+.dockerignore

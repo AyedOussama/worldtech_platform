@@ -3,8 +3,8 @@
     "selector": ".state-filter.selected",
     "property": "color",
     "foreground": "rgb(243, 244, 246)",
-    "background": "rgb(25, 28, 34)",
-    "ratio": 15.507058101294565,
+    "background": "rgb(23, 26, 32)",
+    "ratio": 15.835054502488266,
     "min": 4.5,
     "outlineStyle": "none",
     "outlineWidth": "3px"
@@ -13,8 +13,8 @@
     "selector": ".ticket-link",
     "property": "color",
     "foreground": "rgb(243, 244, 246)",
-    "background": "rgb(25, 28, 34)",
-    "ratio": 15.507058101294565,
+    "background": "rgb(23, 26, 32)",
+    "ratio": 15.835054502488266,
     "min": 4.5,
     "outlineStyle": "none",
     "outlineWidth": "3px"
@@ -43,8 +43,8 @@
     "selector": ".theme-picker select",
     "property": "borderColor",
     "foreground": "rgb(115, 129, 152)",
-    "background": "rgb(25, 28, 34)",
-    "ratio": 4.325330695566591,
+    "background": "rgb(23, 26, 32)",
+    "ratio": 4.416817610289639,
     "min": 3,
     "outlineStyle": "solid",
     "outlineWidth": "3px"
@@ -53,8 +53,8 @@
     "selector": ".theme-picker select",
     "property": "outlineColor",
     "foreground": "rgb(140, 173, 255)",
-    "background": "rgb(25, 28, 34)",
-    "ratio": 7.749896796236119,
+    "background": "rgb(23, 26, 32)",
+    "ratio": 7.913818169470404,
     "min": 3,
     "outlineStyle": "solid",
     "outlineWidth": "3px"

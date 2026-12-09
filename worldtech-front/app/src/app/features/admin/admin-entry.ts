@@ -1,151 +1,210 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import {
   LucideArrowRight,
   LucideBriefcaseBusiness,
+  LucideCalendarClock,
+  LucideClipboardList,
   LucideHardHat,
+  LucideRefreshCw,
   LucideShieldCheck,
   LucideUsersRound,
 } from '@lucide/angular';
+import { finalize } from 'rxjs/operators';
 import { PageHeader } from '../../shared/ui/page-header';
+import { StatusLabel } from '../../shared/ui/status-label';
+import { AdminDashboardData, type DashboardSnapshot } from './dashboard/admin-dashboard-data';
+import { formatWindow } from './missions/mission-form';
 
+interface TaskItem {
+  readonly label: string;
+  readonly count: number;
+  readonly path: string;
+}
+
+/** Tableau de bord ADMIN : chiffres réels issus des API existantes, aucune donnée fictive. */
 @Component({
   selector: 'wt-admin-entry',
   imports: [
     PageHeader,
+    StatusLabel,
     RouterLink,
     MatButtonModule,
     LucideArrowRight,
     LucideBriefcaseBusiness,
+    LucideCalendarClock,
+    LucideClipboardList,
     LucideHardHat,
+    LucideRefreshCw,
     LucideShieldCheck,
     LucideUsersRound,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <wt-page-header title="Administration" description="Pilotez les missions, les techniciens et les comptes clients" />
+    <wt-page-header title="Tableau de bord" description="Vue d’ensemble des missions, des techniciens et des comptes clients">
+      <button matButton type="button" [disabled]="loading()" (click)="reload()">
+        <svg lucideRefreshCw class="wt-icon" aria-hidden="true"></svg>
+        Actualiser
+      </button>
+    </wt-page-header>
 
-    <section class="admin-home" aria-label="Espaces d’administration">
-      <article class="mission-panel">
-        <div class="panel-heading">
-          <span class="card-icon accent"><svg lucideBriefcaseBusiness class="wt-icon" aria-hidden="true"></svg></span>
-          <div>
-            <p class="kicker">Opérations</p>
-            <h2>Missions</h2>
-          </div>
-        </div>
+    @if (error()) {
+      <p class="dashboard-error" role="alert">
+        {{ error() }}
+        <button matButton type="button" (click)="reload()">Réessayer</button>
+      </p>
+    }
 
-        <p class="panel-copy">Préparez les interventions, publiez les conditions financières et suivez les révisions</p>
-
-        <ol class="mission-flow" aria-label="Déroulé d’une mission">
-          <li>
-            <span class="flow-step">1</span>
-            <div class="flow-copy"><strong>Préparer</strong><span>Cadrez la demande et les conditions</span></div>
-          </li>
-          <li>
-            <span class="flow-step">2</span>
-            <div class="flow-copy"><strong>Publier</strong><span>Rendez la mission visible aux techniciens</span></div>
-          </li>
-          <li>
-            <span class="flow-step">3</span>
-            <div class="flow-copy"><strong>Suivre</strong><span>Gardez la main sur les révisions</span></div>
-          </li>
-        </ol>
-
-        <a matButton="filled" routerLink="/admin/missions" class="primary-action">
-          Ouvrir les missions<svg lucideArrowRight class="wt-icon" aria-hidden="true"></svg>
-        </a>
-      </article>
-
-      <div class="admin-links" aria-label="Autres espaces">
-        <a class="access-card" routerLink="/admin/techniciens">
-          <span class="card-icon"><svg lucideHardHat class="wt-icon" aria-hidden="true"></svg></span>
-          <span class="access-copy">
-            <span class="kicker">Réseau</span>
-            <span class="access-title">Techniciens</span>
-            <span class="access-description">Consultez les candidatures en attente et les techniciens validés</span>
-          </span>
-          <svg lucideArrowRight class="access-arrow" aria-hidden="true"></svg>
-        </a>
-
-        <a class="access-card" routerLink="/admin/clients">
-          <span class="card-icon"><svg lucideUsersRound class="wt-icon" aria-hidden="true"></svg></span>
-          <span class="access-copy">
-            <span class="kicker">Comptes</span>
-            <span class="access-title">Clients</span>
-            <span class="access-description">Retrouvez les comptes validés et les demandes d’inscription en attente</span>
-          </span>
-          <svg lucideArrowRight class="access-arrow" aria-hidden="true"></svg>
-        </a>
-
-        <a class="access-card" routerLink="/auth/securite">
-          <span class="card-icon"><svg lucideShieldCheck class="wt-icon" aria-hidden="true"></svg></span>
-          <span class="access-copy">
-            <span class="kicker">Accès</span>
-            <span class="access-title">Sécurité</span>
-            <span class="access-description">Gérez la double authentification et les preuves demandées pour les actions sensibles</span>
-          </span>
-          <svg lucideArrowRight class="access-arrow" aria-hidden="true"></svg>
-        </a>
-      </div>
+    <section class="metrics" aria-label="Indicateurs" [attr.aria-busy]="loading()">
+      <a class="metric" routerLink="/admin/missions">
+        <span class="metric-head">
+          <span class="metric-label">Missions à publier</span>
+          <span class="metric-icon" data-tone="warning"><svg lucideBriefcaseBusiness class="wt-icon" aria-hidden="true"></svg></span>
+        </span>
+        <span class="metric-value tabular" [class.attention]="(data()?.missions?.draft ?? 0) > 0">{{ value(data()?.missions?.draft) }}</span>
+        <span class="metric-detail">Brouillons encore publiables</span>
+      </a>
+      <a class="metric" routerLink="/admin/missions">
+        <span class="metric-head">
+          <span class="metric-label">Missions publiées</span>
+          <span class="metric-icon" data-tone="success"><svg lucideCalendarClock class="wt-icon" aria-hidden="true"></svg></span>
+        </span>
+        <span class="metric-value tabular">{{ value(data()?.missions?.published) }}</span>
+        <span class="metric-detail">{{ expiredDetail() }}</span>
+      </a>
+      <a class="metric" routerLink="/admin/techniciens">
+        <span class="metric-head">
+          <span class="metric-label">Techniciens en attente</span>
+          <span class="metric-icon"><svg lucideHardHat class="wt-icon" aria-hidden="true"></svg></span>
+        </span>
+        <span class="metric-value tabular" [class.attention]="(data()?.technicians?.pending ?? 0) > 0">{{ value(data()?.technicians?.pending) }}</span>
+        <span class="metric-detail">{{ plural(data()?.technicians?.approved, 'technicien validé', 'techniciens validés') }}</span>
+      </a>
+      <a class="metric" routerLink="/admin/clients">
+        <span class="metric-head">
+          <span class="metric-label">Demandes clients</span>
+          <span class="metric-icon"><svg lucideUsersRound class="wt-icon" aria-hidden="true"></svg></span>
+        </span>
+        <span class="metric-value tabular" [class.attention]="(data()?.clients?.pending ?? 0) > 0">{{ value(data()?.clients?.pending) }}</span>
+        <span class="metric-detail">{{ plural(data()?.clients?.accounts, 'compte client validé', 'comptes clients validés') }}</span>
+      </a>
     </section>
 
-    <aside class="security-note">
-      <svg lucideShieldCheck class="wt-icon" aria-hidden="true"></svg>
-      <p>Session vérifiée par le serveur. Les actions sensibles demandent une preuve MFA récente</p>
-    </aside>
-  `,
-  styles: `
-    :host { display: block; }
-    .admin-home { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(320px, .85fr); gap: 24px; align-items: start; }
-    .mission-panel { display: flex; flex-direction: column; gap: 24px; padding: 28px; background: var(--wt-surface); border: 1px solid var(--wt-border); border-radius: var(--wt-radius-panel); }
-    .panel-heading { display: flex; align-items: center; gap: 16px; }
-    .card-icon { display: grid; width: 44px; height: 44px; flex: none; place-items: center; color: var(--wt-muted); background: var(--wt-selected); border-radius: 8px; }
-    .card-icon.accent { color: var(--wt-accent); background: var(--wt-info-surface); }
-    .kicker { margin: 0 0 4px; color: var(--wt-muted); font-size: .8125rem; line-height: 1.4; }
-    h2 { margin: 0; font-size: 1.5rem; font-weight: 500; line-height: 1.2; }
-    .panel-copy { max-width: 52ch; margin: 0; color: var(--wt-secondary); font-size: .9375rem; line-height: 1.6; }
-    .mission-flow { display: grid; margin: 0; padding: 20px; list-style: none; background: var(--wt-info-surface); border: 1px solid var(--wt-border); border-radius: 8px; }
-    .mission-flow li { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; padding-bottom: 20px; }
-    .mission-flow li:last-child { padding-bottom: 0; }
-    .mission-flow li:not(:last-child)::before { content: ''; position: absolute; top: 32px; bottom: 0; left: 15px; width: 1px; background: var(--wt-border); }
-    .flow-step { display: grid; width: 32px; height: 32px; place-items: center; color: var(--wt-muted); background: var(--wt-surface); border: 1px solid var(--wt-border); border-radius: 50%; font-size: .8125rem; font-variant-numeric: tabular-nums; }
-    .flow-copy { display: grid; gap: 2px; padding-top: 4px; }
-    .flow-copy strong { font-size: .9375rem; font-weight: 500; }
-    .flow-copy span { color: var(--wt-secondary); font-size: .875rem; line-height: 1.45; }
-    .primary-action { align-self: flex-start; }
-    .primary-action .wt-icon { margin-left: 8px; }
-    .admin-links { display: grid; gap: 16px; }
-    .access-card { display: grid; grid-template-columns: 44px minmax(0, 1fr) 18px; gap: 16px; align-items: start; padding: 20px; color: inherit; text-decoration: none; background: var(--wt-surface); border: 1px solid var(--wt-border); border-radius: var(--wt-radius-panel); transition: background-color var(--wt-feedback) var(--wt-ease), border-color var(--wt-feedback) var(--wt-ease); }
-    .access-card:hover { background: var(--wt-selected); border-color: var(--wt-control-border); }
-    .access-card:focus-visible { outline: 3px solid var(--wt-accent); outline-offset: 2px; }
-    .access-copy { display: grid; gap: 4px; min-width: 0; }
-    .access-copy .kicker { margin: 0; }
-    .access-title { font-size: 1.125rem; font-weight: 500; line-height: 1.3; }
-    .access-description { color: var(--wt-secondary); font-size: .875rem; line-height: 1.5; }
-    .access-arrow { align-self: center; color: var(--wt-muted); transition: color var(--wt-feedback) var(--wt-ease), transform var(--wt-feedback) var(--wt-ease); }
-    .access-card:hover .access-arrow { color: var(--wt-accent); transform: translateX(2px); }
-    .security-note { display: flex; align-items: flex-start; gap: 12px; margin-top: 24px; padding: 16px 20px; color: var(--wt-muted); background: var(--wt-surface); border: 1px solid var(--wt-border); border-radius: var(--wt-radius-panel); }
-    .security-note .wt-icon { flex: none; margin-top: 1px; }
-    .security-note p { margin: 0; font-size: .8125rem; line-height: 1.5; }
-    @media (max-width: 1100px) {
-      .admin-home { grid-template-columns: 1fr; }
-      .admin-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .access-card:last-child { grid-column: 1 / -1; }
-    }
-    @media (max-width: 700px) {
-      .admin-links { grid-template-columns: 1fr; }
-      .access-card:last-child { grid-column: auto; }
-    }
-    @media (max-width: 600px) {
-      .mission-panel { padding: 20px; }
-      .access-card { grid-template-columns: 44px minmax(0, 1fr); padding: 16px; }
-      .access-arrow { display: none; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .access-card, .access-arrow { transition: none; }
-    }
+    <div class="dashboard-grid">
+      <section class="panel dashboard-panel" aria-labelledby="upcoming-title">
+        <header class="panel-head">
+          <h2 id="upcoming-title">Prochaines missions publiées</h2>
+          <a class="panel-link" routerLink="/admin/missions">Toutes les missions<svg lucideArrowRight class="wt-icon" aria-hidden="true"></svg></a>
+        </header>
+        @if (loading() && !data()) {
+          <p class="panel-empty" role="status">Chargement…</p>
+        } @else if (upcoming().length === 0) {
+          <div class="panel-empty">
+            <p>Aucune mission publiée à venir.</p>
+            <a matButton routerLink="/admin/missions">Préparer une mission</a>
+          </div>
+        } @else {
+          <ul class="upcoming-list">
+            @for (item of upcoming(); track item.mission.missionId) {
+              <li class="upcoming-row">
+                <span class="upcoming-copy">
+                  <strong>{{ item.mission.title }}</strong>
+                  <span>{{ item.accountName }} · {{ item.siteName }}</span>
+                </span>
+                <span class="upcoming-meta">
+                  <span class="upcoming-window tabular">{{ formatWindow(item.mission.windowStart, item.mission.windowEnd) }}</span>
+                  <wt-status-label label="Publiée" tone="success" />
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <div class="side-column">
+        <section class="panel dashboard-panel" aria-labelledby="tasks-title">
+          <header class="panel-head">
+            <h2 id="tasks-title"><svg lucideClipboardList class="wt-icon" aria-hidden="true"></svg>À traiter</h2>
+          </header>
+          @if (loading() && !data()) {
+            <p class="panel-empty" role="status">Chargement…</p>
+          } @else if (tasks().length === 0) {
+            <p class="panel-empty">Rien à traiter pour le moment.</p>
+          } @else {
+            <ul class="task-list">
+              @for (task of tasks(); track task.label) {
+                <li>
+                  <a class="task-row" [routerLink]="task.path">
+                    <span>{{ task.label }}</span>
+                    <span class="task-count tabular">{{ task.count }}</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+
+        <a class="panel security-card" routerLink="/auth/securite">
+          <span class="metric-icon"><svg lucideShieldCheck class="wt-icon" aria-hidden="true"></svg></span>
+          <span class="security-copy">
+            <strong>Sécurité du compte</strong>
+            <span>Double authentification et codes de récupération. Les actions sensibles demandent une preuve MFA récente.</span>
+          </span>
+          <svg lucideArrowRight class="wt-icon security-arrow" aria-hidden="true"></svg>
+        </a>
+      </div>
+    </div>
   `,
 })
-export class AdminEntry {}
+export class AdminEntry {
+  private readonly source = inject(AdminDashboardData);
+  private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly data = signal<DashboardSnapshot | null>(null);
+  protected readonly loading = signal(false);
+  protected readonly error = signal('');
+  protected readonly formatWindow = formatWindow;
+
+  protected readonly upcoming = computed(() => this.data()?.missions.upcoming ?? []);
+  protected readonly expiredDetail = computed(() => {
+    const expired = this.data()?.missions.expired;
+    if (expired === undefined) return 'Missions actives visibles des techniciens';
+    return expired === 0 ? 'Aucune mission expirée' : this.plural(expired, 'mission expirée', 'missions expirées');
+  });
+  protected readonly tasks = computed<readonly TaskItem[]>(() => {
+    const snapshot = this.data();
+    if (!snapshot) return [];
+    return [
+      { label: 'Dossiers techniciens à examiner', count: snapshot.technicians.pending, path: '/admin/techniciens' },
+      { label: 'Demandes d’inscription client', count: snapshot.clients.pending, path: '/admin/clients' },
+      { label: 'Brouillons de mission à publier', count: snapshot.missions.draft, path: '/admin/missions' },
+    ].filter((task) => task.count > 0);
+  });
+
+  constructor() {
+    this.reload();
+  }
+
+  protected reload(): void {
+    this.loading.set(true);
+    this.error.set('');
+    this.source.load().pipe(
+      finalize(() => this.loading.set(false)),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: (snapshot) => this.data.set(snapshot),
+      error: () => this.error.set('Impossible de charger le tableau de bord. Vérifiez la connexion au serveur.'),
+    });
+  }
+
+  protected value(count: number | undefined): string {
+    return count === undefined ? '—' : String(count);
+  }
+
+  protected plural(count: number | undefined, singular: string, plural: string): string {
+    if (count === undefined) return ' ';
+    return `${count} ${count > 1 ? plural : singular}`;
+  }
+}

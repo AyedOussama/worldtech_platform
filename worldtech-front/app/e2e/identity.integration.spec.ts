@@ -57,9 +57,9 @@ test('Spring real: admin enrollment, one-use recovery, reauthentication, code re
   expect(codes.length === 10).toBe(true);
   await page.getByLabel('J’ai conservé ces codes hors ligne', { exact: true }).check();
   await page.getByRole('button', { name: 'Continuer', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Administration', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tableau de bord', exact: true })).toBeVisible();
   expect((await context.request.get('/api/web/v1/admin/client-accounts')).status()).toBe(200);
-  await page.reload(); await expect(page.getByRole('heading', { name: 'Administration', exact: true })).toBeVisible();
+  await page.reload(); await expect(page.getByRole('heading', { name: 'Tableau de bord', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Se déconnecter', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Connexion à votre espace', exact: true })).toBeVisible();
 
@@ -67,7 +67,7 @@ test('Spring real: admin enrollment, one-use recovery, reauthentication, code re
   await page.getByRole('button', { name: 'Utiliser un code de récupération', exact: true }).click();
   await sensitiveFill(page.getByLabel('Code de récupération', { exact: true }), codes[0]?.trim() ?? '');
   await page.getByRole('button', { name: 'Vérifier le code', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Administration', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tableau de bord', exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Sécurité', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Double authentification', exact: true })).toBeVisible();
   // Reusing the consumed recovery code is denied without discarding the active session.
@@ -85,7 +85,7 @@ test('Spring real: admin enrollment, one-use recovery, reauthentication, code re
   expect(renewed.length === 10 && renewed.every((code) => !codes.includes(code))).toBe(true);
   await page.getByLabel('J’ai conservé ces codes hors ligne', { exact: true }).check();
   await page.getByRole('button', { name: 'Continuer', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Administration', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tableau de bord', exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Sécurité', exact: true }).click();
   const limited = page.waitForResponse((response) => response.url().endsWith('/auth/mfa/replacement/start'));
   await page.getByRole('button', { name: 'Remplacer le facteur', exact: true }).click();
@@ -108,7 +108,7 @@ test('Spring real: factor replacement revokes sessions and requires new password
   await expect(page.getByRole('heading', { name: 'Conservez vos codes de récupération' })).toBeVisible();
   await page.getByLabel('J’ai conservé ces codes hors ligne', { exact: true }).check();
   await page.getByRole('button', { name: 'Continuer', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Administration', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tableau de bord', exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Sécurité', exact: true }).click();
   await page.getByRole('button', { name: 'Remplacer le facteur', exact: true }).click();
   await page.getByLabel('Afficher la clé de configuration', { exact: true }).check();
@@ -126,7 +126,7 @@ test('Spring real: factor replacement revokes sessions and requires new password
   await page.getByRole('button', { name: 'Utiliser un code de récupération', exact: true }).click();
   await sensitiveFill(page.getByLabel('Code de récupération', { exact: true }), replacementCodes[0]?.trim() ?? '');
   await page.getByRole('button', { name: 'Vérifier le code', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Administration', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tableau de bord', exact: true })).toBeVisible();
   expect((await context.request.get('/api/web/v1/admin/client-accounts')).status()).toBe(200);
 });
 

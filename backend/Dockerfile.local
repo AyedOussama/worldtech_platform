@@ -1,0 +1,29 @@
+# syntax=docker/dockerfile:1.7
+# Image de DÉVELOPPEMENT LOCAL, construite depuis les sources (aucun JDK 25 requis sur le poste).
+# Le Dockerfile de production reste ./Dockerfile (JAR préconstruit + image verrouillée par digest).
+# Utilisé par ../docker-compose.yml ; contexte = ce dossier, filtré par Dockerfile.local.dockerignore.
+
+ARG JDK_IMAGE=eclipse-temurin:25-jdk-noble
+ARG JRE_IMAGE=eclipse-temurin:25-jre-noble
+
+FROM ${JDK_IMAGE} AS build
+# Le wrapper Maven (only-script) télécharge Maven 3.10.0 et vérifie son SHA-256 : il lui faut curl/wget et unzip.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends curl unzip \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /workspace
+COPY .mvn/ .mvn/
+COPY mvnw pom.xml ./
+RUN chmod +x mvnw
+COPY src/main/ src/main/
+# Les tests exigent Docker (Testcontainers) : ils restent lancés hors image avec `mvnw verify`.
+RUN --mount=type=cache,target=/root/.m2 \
+    ./mvnw --batch-mode --no-transfer-progress -Dmaven.test.skip=true package
+
+FROM ${JRE_IMAGE}
+WORKDIR /app
+COPY --from=build --chown=10001:10001 --chmod=0444 /workspace/target/maintenance-api.jar /app/application.jar
+USER 10001:10001
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=70 -XX:+ExitOnOutOfMemoryError"
+EXPOSE 8080
+ENTRYPOINT ["java", "-jar", "/app/application.jar"]

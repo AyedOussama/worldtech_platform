@@ -1,0 +1,8 @@
+# Contexte de Dockerfile.local : sources de build uniquement, jamais de secret ni de .local/.
+**
+!.mvn/
+!.mvn/**
+!mvnw
+!pom.xml
+!src/main/
+!src/main/**

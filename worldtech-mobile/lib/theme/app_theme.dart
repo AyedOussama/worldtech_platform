@@ -16,7 +16,9 @@ class AppTheme {
         surface: Colors.white,
       ),
       scaffoldBackgroundColor: Colors.white,
-      splashFactory: InkSparkle.splashFactory,
+      // InkRipple plutôt qu'InkSparkle : même retour visuel au toucher, sans le
+      // shader de scintillement, coûteux sur les téléphones d'entrée de gamme.
+      splashFactory: InkRipple.splashFactory,
     );
 
     return base.copyWith(

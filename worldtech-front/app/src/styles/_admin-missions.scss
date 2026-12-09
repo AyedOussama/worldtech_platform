@@ -58,11 +58,13 @@ wt-admin-missions-page {
   .rail-head h2 { margin: 0 0 4px; font-size: 1rem; font-weight: 500; }
   .rail-head p { margin: 0; color: var(--wt-muted); font-size: .8125rem; }
 
-  .filters { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 16px 16px; }
+  // Contrôle segmenté : tous les filtres tiennent sur une ligne, à largeur égale.
+  .filters { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; margin: 0 16px 16px; padding: 3px; background: var(--wt-background); border: 1px solid var(--wt-border); border-radius: 8px; }
 
   .filter {
     min-height: 32px;
-    padding: 4px 10px;
+    padding: 4px 6px;
+    white-space: nowrap;
     color: var(--wt-secondary);
     background: transparent;
     border: 1px solid transparent;
@@ -73,8 +75,8 @@ wt-admin-missions-page {
   }
 
   .filter:hover { background: var(--wt-background); color: var(--wt-text); }
-  .filter.active { background: var(--wt-selected); color: var(--wt-text); border-color: var(--wt-border); }
-  .filter span { margin-left: 6px; color: var(--wt-muted); font-variant-numeric: tabular-nums; }
+  .filter.active { background: var(--wt-surface); color: var(--wt-text); border-color: var(--wt-border); font-weight: 500; }
+  .filter span { margin-left: 4px; color: var(--wt-muted); font-variant-numeric: tabular-nums; }
   .filter:focus-visible { outline: 3px solid var(--wt-accent); outline-offset: 1px; }
 
   .mission-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--wt-border); }

@@ -65,7 +65,7 @@ for (const mode of ['light', 'dark'] as const) {
       await captureAndAudit(page, `recovery-codes-${mode}-${width}`);
       await page.getByLabel('J’ai conservé ces codes hors ligne', { exact: true }).check();
       await page.getByRole('button', { name: 'Continuer', exact: true }).click();
-      await expect(page.getByRole('heading', { name: 'Administration', exact: true })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Tableau de bord', exact: true })).toBeVisible();
       await captureAndAudit(page, `admin-access-${mode}-${width}`);
     });
   }
@@ -98,7 +98,7 @@ test('MFA enrollment acknowledgement and logout (simulated)', async ({ page }) =
   await expect(page.getByRole('button', { name: 'Continuer', exact: true })).toBeDisabled();
   await page.getByLabel('J’ai conservé ces codes hors ligne', { exact: true }).check();
   await page.getByRole('button', { name: 'Continuer', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Administration', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tableau de bord', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Se déconnecter', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Connexion à votre espace', exact: true })).toBeVisible();
 });
@@ -197,7 +197,7 @@ test('recovery-code login, password reauthentication and replacement require a n
   await page.getByRole('button', { name: 'Utiliser un code de récupération', exact: true }).click();
   await page.getByLabel('Code de récupération', { exact: true }).fill('a'.repeat(43));
   await page.getByRole('button', { name: 'Vérifier le code', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Administration', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tableau de bord', exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Sécurité', exact: true }).click();
   await page.getByLabel('Mot de passe actuel', { exact: true }).fill('Synthetic passphrase only');
   await page.getByRole('button', { name: 'Vérifier mon mot de passe', exact: true }).click();

@@ -4,6 +4,7 @@
 @use './styles/identity';
 @use './styles/admin-missions';
 @use './styles/admin-directory';
+@use './styles/admin-dashboard';
 
 html {
   @include mat.theme((

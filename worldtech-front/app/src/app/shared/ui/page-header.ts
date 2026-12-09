@@ -10,8 +10,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     </header>
   `,
   styles: `
-    .page-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px 24px; flex-wrap: wrap; margin-bottom: 24px; }
-    h1 { margin: 0 0 4px; font-size: 1.75rem; font-weight: 500; line-height: 1.3; }
+    .page-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px 24px; flex-wrap: wrap; margin-bottom: 28px; }
+    h1 { margin: 0 0 4px; font-size: 1.75rem; font-weight: 600; line-height: 1.25; letter-spacing: -.01em; }
     p { margin: 0; color: var(--wt-secondary); font-size: .9375rem; }
     .page-actions { display: flex; align-items: center; gap: 8px; }
     @media (max-width: 600px) { h1 { font-size: 1.5rem; } }

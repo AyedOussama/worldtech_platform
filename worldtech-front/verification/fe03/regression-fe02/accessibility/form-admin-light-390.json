@@ -4,7 +4,7 @@
     "version": "4.14.0"
   },
   "url": "http://localhost:4310/dev/admin/tickets",
-  "timestamp": "2026-11-10T18:43:23.334Z",
+  "timestamp": "2026-12-09T09:44:36.385Z",
   "violations": [],
   "incomplete": [
     {
@@ -33,13 +33,13 @@
               "data": null,
               "relatedNodes": [
                 {
-                  "html": "<a _ngcontent-ng-c3036579436=\"\" href=\"#contenu\" class=\"skip-link\">Aller au contenu</a>",
+                  "html": "<a _ngcontent-ng-c3505073054=\"\" href=\"#contenu\" class=\"skip-link\">Aller au contenu</a>",
                   "target": [
                     ".skip-link"
                   ]
                 },
                 {
-                  "html": "<button _ngcontent-ng-c30365...=\"\" maticonbutton=\"\" type=\"button\" aria-label=\"Ouvrir la navigation\" aria-controls=\"navigation-espace\" class=\"mdc-icon-button mat-...\" mat-ripple-loader-un...=\"\" mat-ripple-loader-cl...=\"mat-mdc-button-rippl...\" mat-ripple-loader-ce...=\"\" aria-expanded=\"false\">",
+                  "html": "<button _ngcontent-ng-c35050...=\"\" maticonbutton=\"\" type=\"button\" aria-label=\"Ouvrir la navigation\" aria-controls=\"navigation-espace\" class=\"mdc-icon-button mat-...\" mat-ripple-loader-un...=\"\" mat-ripple-loader-cl...=\"mat-mdc-button-rippl...\" mat-ripple-loader-ce...=\"\" aria-expanded=\"false\">",
                   "target": [
                     "button[aria-label=\"Ouvrir la navigation\"]"
                   ]
