@@ -1,5 +1,7 @@
 package fr.entreprise.maintenance.features.identity;
 
+import fr.entreprise.maintenance.features.assignments.api.AdminAssignmentController;
+import fr.entreprise.maintenance.features.assignments.api.TechnicianAssignmentController;
 import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.Set;
@@ -32,7 +34,7 @@ class IdentityContractTest {
         Set<String> delivered = new HashSet<>();
         for (Class<?> controller : java.util.List.of(HealthController.class, WebIdentityController.class, WebIdentityActionsController.class,
                 WebMfaController.class, MobileIdentityController.class, GoogleIdentityController.class,ClientOnboardingController.class,TechnicianOnboardingController.class,ClientAccountController.class,AssetController.class,ContractController.class,TicketController.class,
-                MissionController.class,MissionDiscoveryController.class)) {
+                MissionController.class,MissionDiscoveryController.class,AdminAssignmentController.class,TechnicianAssignmentController.class)) {
             for (var method : controller.getDeclaredMethods()) {
                 var get = method.getAnnotation(GetMapping.class); var post = method.getAnnotation(PostMapping.class);
                 var put=method.getAnnotation(PutMapping.class); var patch=method.getAnnotation(PatchMapping.class);

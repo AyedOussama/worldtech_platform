@@ -217,16 +217,30 @@ String newIdempotencyKey() {
 }
 
 class MissionTerms {
-  const MissionTerms({this.remuneration, this.expenses});
+  const MissionTerms({this.revision, this.remuneration, this.expenses});
 
+  /// Révision financière : la candidature et la confirmation doivent porter
+  /// sur celle que le technicien a lue.
+  final int? revision;
   final String? remuneration;
   final String? expenses;
 
   factory MissionTerms.fromJson(Map<String, dynamic> json) {
+    final rawRevision = json['revision'];
+    if (rawRevision != null && rawRevision is! num) {
+      throw const FormatException('revision');
+    }
     return MissionTerms(
+      revision: rawRevision == null ? null : (rawRevision as num).toInt(),
       remuneration: _optionalString(json['remuneration']),
       expenses: _optionalString(json['expenses']),
     );
+  }
+
+  static MissionTerms? fromOptionalJson(Object? value) {
+    return value is Map
+        ? MissionTerms.fromJson(Map<String, dynamic>.from(value))
+        : null;
   }
 }
 
@@ -303,6 +317,272 @@ class MissionPage {
       nextCursor: _optionalString(json['nextCursor']),
     );
   }
+}
+
+/// Projection publique d'une mission vue depuis une candidature ou une
+/// affectation : ni adresse, ni contact.
+class TechnicianMission {
+  const TechnicianMission({
+    required this.id,
+    required this.title,
+    required this.publicSummary,
+    required this.publicLabel,
+    required this.skills,
+    required this.windowStartsAt,
+    required this.windowEndsAt,
+    required this.published,
+  });
+
+  final String id;
+  final String title;
+  final String publicSummary;
+  final String? publicLabel;
+  final List<String> skills;
+  final DateTime windowStartsAt;
+  final DateTime windowEndsAt;
+  final bool published;
+
+  factory TechnicianMission.fromJson(Map<String, dynamic> json) {
+    final rawSkills = json['skills'];
+    if (rawSkills is! List) throw const FormatException('skills');
+    return TechnicianMission(
+      id: _requiredString(json, 'missionId'),
+      title: _requiredString(json, 'title'),
+      publicSummary: _optionalString(json['publicSummary']) ?? '',
+      publicLabel: _optionalString(json['publicLabel']),
+      skills: List<String>.unmodifiable(rawSkills.map((v) => v.toString())),
+      windowStartsAt: _requiredDate(json, 'windowStart'),
+      windowEndsAt: _requiredDate(json, 'windowEnd'),
+      published: json['published'] == true,
+    );
+  }
+
+  static TechnicianMission? fromOptionalJson(Object? value) {
+    return value is Map
+        ? TechnicianMission.fromJson(Map<String, dynamic>.from(value))
+        : null;
+  }
+}
+
+enum ApplicationState { submitted, withdrawn, selected, notSelected }
+
+enum AssignmentState { reserved, confirmed, declined, expired, released }
+
+ApplicationState _applicationState(String value) {
+  return switch (value) {
+    'SUBMITTED' => ApplicationState.submitted,
+    'WITHDRAWN' => ApplicationState.withdrawn,
+    'SELECTED' => ApplicationState.selected,
+    'NOT_SELECTED' => ApplicationState.notSelected,
+    _ => throw FormatException('application state $value'),
+  };
+}
+
+AssignmentState _assignmentState(String value) {
+  return switch (value) {
+    'RESERVED' => AssignmentState.reserved,
+    'CONFIRMED' => AssignmentState.confirmed,
+    'DECLINED' => AssignmentState.declined,
+    'EXPIRED' => AssignmentState.expired,
+    'RELEASED' => AssignmentState.released,
+    _ => throw FormatException('assignment state $value'),
+  };
+}
+
+class OwnApplication {
+  const OwnApplication({
+    required this.id,
+    required this.state,
+    required this.seenFinancialRevision,
+    required this.createdAt,
+    required this.updatedAt,
+    required this.mission,
+    this.currentTerms,
+  });
+
+  final String id;
+  final ApplicationState state;
+  final int seenFinancialRevision;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final TechnicianMission? mission;
+  final MissionTerms? currentTerms;
+
+  factory OwnApplication.fromJson(Map<String, dynamic> json) {
+    return OwnApplication(
+      id: _requiredString(json, 'applicationId'),
+      state: _applicationState(_requiredString(json, 'state')),
+      seenFinancialRevision: _requiredInt(json, 'seenFinancialRevision'),
+      createdAt: _requiredDate(json, 'createdAt'),
+      updatedAt: _requiredDate(json, 'updatedAt'),
+      mission: TechnicianMission.fromOptionalJson(json['mission']),
+      currentTerms: MissionTerms.fromOptionalJson(json['currentTerms']),
+    );
+  }
+}
+
+class OwnAssignment {
+  const OwnAssignment({
+    required this.id,
+    required this.state,
+    required this.reservedAt,
+    required this.expiresAt,
+    required this.mission,
+    this.decidedAt,
+    this.currentTerms,
+    this.acceptedTerms,
+  });
+
+  final String id;
+  final AssignmentState state;
+  final DateTime reservedAt;
+  final DateTime expiresAt;
+  final DateTime? decidedAt;
+  final TechnicianMission? mission;
+
+  /// Conditions courantes, présentes seulement pendant la réservation.
+  final MissionTerms? currentTerms;
+
+  /// Instantané figé au moment de la confirmation.
+  final MissionTerms? acceptedTerms;
+
+  /// Réservation encore confirmable à l'instant [now] : l'échéance n'est pas
+  /// atteinte, même si le job d'expiration ne l'a pas encore traitée.
+  bool awaitingDecision(DateTime now) {
+    return state == AssignmentState.reserved && now.isBefore(expiresAt);
+  }
+
+  factory OwnAssignment.fromJson(Map<String, dynamic> json) {
+    final rawDecided = _optionalString(json['decidedAt']);
+    return OwnAssignment(
+      id: _requiredString(json, 'assignmentId'),
+      state: _assignmentState(_requiredString(json, 'state')),
+      reservedAt: _requiredDate(json, 'reservedAt'),
+      expiresAt: _requiredDate(json, 'expiresAt'),
+      decidedAt: rawDecided == null ? null : DateTime.parse(rawDecided),
+      mission: TechnicianMission.fromOptionalJson(json['mission']),
+      currentTerms: MissionTerms.fromOptionalJson(json['currentTerms']),
+      acceptedTerms: MissionTerms.fromOptionalJson(json['acceptedTerms']),
+    );
+  }
+}
+
+/// Accusé d'une commande technicien : version de la candidature ou de
+/// l'affectation.
+class CommandReceipt {
+  const CommandReceipt({
+    required this.resourceId,
+    required this.version,
+    required this.state,
+  });
+
+  final String resourceId;
+  final int version;
+  final String state;
+
+  factory CommandReceipt.fromJson(Map<String, dynamic> json) {
+    return CommandReceipt(
+      resourceId: _requiredString(json, 'resourceId'),
+      version: _requiredInt(json, 'version'),
+      state: _requiredString(json, 'state'),
+    );
+  }
+}
+
+/// Candidatures et affectations du technicien, triées par le serveur de la
+/// plus récente à la plus ancienne.
+class TechnicianActivity {
+  const TechnicianActivity({
+    this.applications = const [],
+    this.assignments = const [],
+  });
+
+  final List<OwnApplication> applications;
+  final List<OwnAssignment> assignments;
+
+  /// Dernière candidature connue pour la mission (une seule logique par
+  /// couple mission/technicien).
+  OwnApplication? applicationFor(String missionId) {
+    for (final application in applications) {
+      if (application.mission?.id == missionId) return application;
+    }
+    return null;
+  }
+
+  List<OwnAssignment> awaitingDecision(DateTime now) {
+    final items = [
+      for (final assignment in assignments)
+        if (assignment.awaitingDecision(now)) assignment,
+    ];
+    items.sort((a, b) => a.expiresAt.compareTo(b.expiresAt));
+    return items;
+  }
+
+  /// Réservations échues que le job d'expiration n'a pas encore closes.
+  List<OwnAssignment> lapsed(DateTime now) {
+    return [
+      for (final assignment in assignments)
+        if (assignment.state == AssignmentState.reserved &&
+            !assignment.awaitingDecision(now))
+          assignment,
+    ];
+  }
+
+  List<OwnAssignment> get confirmed {
+    final items = [
+      for (final assignment in assignments)
+        if (assignment.state == AssignmentState.confirmed) assignment,
+    ];
+    items.sort(
+      (a, b) => _windowStart(a.mission).compareTo(_windowStart(b.mission)),
+    );
+    return items;
+  }
+
+  List<OwnApplication> get pendingApplications {
+    return [
+      for (final application in applications)
+        if (application.state == ApplicationState.submitted) application,
+    ];
+  }
+
+  List<OwnAssignment> get closedAssignments {
+    return [
+      for (final assignment in assignments)
+        if (assignment.state == AssignmentState.declined ||
+            assignment.state == AssignmentState.expired ||
+            assignment.state == AssignmentState.released)
+          assignment,
+    ];
+  }
+
+  /// Candidatures closes. Une candidature retenue est suivie par son
+  /// affectation et n'apparaît pas ici.
+  List<OwnApplication> get closedApplications {
+    return [
+      for (final application in applications)
+        if (application.state == ApplicationState.withdrawn ||
+            application.state == ApplicationState.notSelected)
+          application,
+    ];
+  }
+
+  bool get isEmpty => applications.isEmpty && assignments.isEmpty;
+
+  static DateTime _windowStart(TechnicianMission? mission) {
+    return mission?.windowStartsAt ?? DateTime.utc(9999);
+  }
+}
+
+List<T> parseItems<T>(
+  Map<String, dynamic> json,
+  T Function(Map<String, dynamic>) parse,
+) {
+  final rawItems = json['items'];
+  if (rawItems is! List) throw const FormatException('items');
+  return rawItems
+      .map((value) => parse(Map<String, dynamic>.from(value as Map)))
+      .toList(growable: false);
 }
 
 class ApiException implements Exception {

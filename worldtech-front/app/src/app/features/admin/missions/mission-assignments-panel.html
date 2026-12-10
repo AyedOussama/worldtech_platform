@@ -1,0 +1,175 @@
+<section class="assignment-block" aria-labelledby="assignment-title" [attr.aria-busy]="loading() || busy()">
+  <div class="section-heading">
+    <div>
+      <h3 id="assignment-title">Candidatures et affectation</h3>
+      <p>Une candidature sélectionnée réserve la mission ; elle ne devient une affectation qu’après la confirmation du technicien dans l’application mobile.</p>
+    </div>
+    <button matButton type="button" [disabled]="busy()" (click)="reload()">Actualiser</button>
+  </div>
+
+  @if (error()) { <p class="feedback feedback-error" role="alert">{{ error() }}</p> }
+
+  @if (active(); as current) {
+    <article class="assignment-card" [attr.data-state]="current.state" aria-labelledby="active-assignment-title">
+      <div class="assignment-card-head">
+        <div>
+          <p class="kicker">@if (current.state === 'RESERVED') { Réservation en cours } @else { Affectation confirmée }</p>
+          <h4 id="active-assignment-title">{{ candidateName(current.technician) }}</h4>
+          @if (current.technician.baseCity) { <p class="assignment-sub">{{ current.technician.baseCity }}</p> }
+        </div>
+        <wt-status-label [label]="assignmentStateLabel(current.state)" [tone]="assignmentStateTone(current.state)" />
+      </div>
+
+      <dl class="assignment-facts">
+        <div><dt>Réservée le</dt><dd>{{ formatDateTime(current.reservedAt) }}</dd></div>
+        @if (current.state === 'RESERVED') {
+          <div>
+            <dt>Échéance de confirmation</dt>
+            <dd>{{ formatDateTime(current.expiresAt) }}<span class="deadline-hint" aria-live="off">{{ deadline(current) }}</span></dd>
+          </div>
+          <div><dt>Révision sélectionnée</dt><dd class="tabular">Révision {{ current.selectedFinancialRevision }}</dd></div>
+        } @else {
+          @if (current.decidedAt) { <div><dt>Confirmée le</dt><dd>{{ formatDateTime(current.decidedAt) }}</dd></div> }
+        }
+      </dl>
+
+      @if (revisedSinceSelection()) {
+        <p class="assignment-warning" role="note">
+          Les conditions ont été révisées depuis la sélection (révision {{ mission().financialRevision }}). Le technicien devra confirmer la révision courante.
+        </p>
+      }
+
+      @if (current.acceptedTerms; as terms) {
+        <div class="accepted-terms" aria-label="Conditions acceptées">
+          <span class="accepted-label">Conditions acceptées · révision {{ terms.revision }}</span>
+          <span>Rémunération HT <wt-money-display [value]="terms.remuneration" /></span>
+          <span>Frais HT <wt-money-display [value]="terms.expenses ?? null" /></span>
+        </div>
+      } @else if (financial(); as terms) {
+        <div class="accepted-terms pending" aria-label="Conditions à confirmer">
+          <span class="accepted-label">À confirmer · révision {{ terms.number }}</span>
+          <span>Rémunération HT <wt-money-display [value]="terms.remuneration" /></span>
+          <span>Frais HT <wt-money-display [value]="terms.expenses ?? null" /></span>
+        </div>
+      }
+
+      @if (releasing()) {
+        <form class="release-form" [formGroup]="releaseForm" (ngSubmit)="confirmRelease(current)" novalidate>
+          <p class="consequence">
+            La libération clôt cette {{ current.state === 'RESERVED' ? 'réservation' : 'affectation' }}. La mission est remise en publication si son créneau n’a pas commencé, sinon elle passe en expirée. Le motif est conservé dans l’historique.
+          </p>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Motif de libération</mat-label>
+            <textarea id="release-reason" matInput formControlName="reason" rows="2" [attr.maxlength]="reasonMax"
+              [attr.aria-invalid]="fieldError() ? true : null" [attr.aria-describedby]="fieldError() ? 'release-error' : null"></textarea>
+          </mat-form-field>
+          @if (fieldError()) { <p id="release-error" class="field-error" role="alert">{{ fieldError() }}</p> }
+          <div class="form-actions">
+            <button matButton="filled" type="submit" class="danger" [disabled]="busy()">Confirmer la libération</button>
+            <button matButton type="button" [disabled]="busy()" (click)="cancelRelease()">Annuler</button>
+            @if (busy()) { <span class="form-status" role="status">Commande en cours…</span> }
+          </div>
+        </form>
+      } @else {
+        <div class="form-actions">
+          <button matButton type="button" [disabled]="busy()" (click)="openRelease()">Libérer…</button>
+        </div>
+      }
+    </article>
+  }
+
+  <div class="applications-head">
+    <h4>Candidatures <span class="count tabular">{{ applications().length }}</span></h4>
+    @if (submitted() > 0) { <span class="applications-sub">{{ submitted() }} en attente de décision</span> }
+  </div>
+  @if (selectionHint(); as hint) { <p class="draft-note">{{ hint }}</p> }
+
+  @if (loading() && applications().length === 0) {
+    <p class="draft-note" role="status">Chargement des candidatures…</p>
+  } @else if (applications().length === 0) {
+    <p class="draft-note">Aucune candidature pour l’instant. Les techniciens candidatent depuis l’application mobile.</p>
+  } @else {
+    <ul class="application-list">
+      @for (application of applications(); track application.applicationId) {
+        <li class="application-row" [class.selecting]="selectingId() === application.applicationId">
+          <div class="application-main">
+            <div class="application-who">
+              <strong>{{ candidateName(application.technician) }}</strong>
+              <span>{{ application.technician.baseCity || 'Ville non renseignée' }} · reçue le {{ formatDateTime(application.createdAt) }}</span>
+            </div>
+            <div class="application-skills">
+              <span class="skills-match tabular">{{ matches(application).length }}/{{ mission().skills.length }} compétences demandées</span>
+              <span class="chips">
+                @for (skill of application.technician.declaredSkills; track skill) {
+                  <span [class.match]="isMatch(application, skill)">{{ skill }}</span>
+                } @empty { <span class="none">Aucune compétence déclarée</span> }
+              </span>
+            </div>
+            <div class="application-state">
+              <wt-status-label [label]="applicationStateLabel(application.state)" [tone]="applicationStateTone(application.state)" />
+              <span class="revision-seen tabular" [class.stale]="application.seenFinancialRevision < mission().financialRevision">
+                Révision vue {{ application.seenFinancialRevision }}
+              </span>
+              @if (canSelect(application) && selectingId() !== application.applicationId) {
+                <button matButton="tonal" type="button" [disabled]="busy()" (click)="openSelection(application.applicationId)">Sélectionner…</button>
+              }
+            </div>
+          </div>
+
+          @if (selectingId() === application.applicationId) {
+            <form class="selection-form" [formGroup]="selectionForm" (ngSubmit)="confirmSelection(application)" novalidate>
+              <p class="consequence">
+                La mission sera <strong>réservée</strong> pour {{ candidateName(application.technician) }} et retirée de la découverte des techniciens.
+                Ce n’est pas encore une affectation : le technicien doit confirmer depuis l’application mobile avant l’échéance,
+                bornée au début du créneau ({{ formatDateTime(mission().windowStart) }}).
+                Sans réponse, la mission est remise en publication.
+              </p>
+              @if (financial(); as terms) {
+                <p class="consequence-terms">
+                  Révision concernée : <strong>{{ terms.number }}</strong> · rémunération HT <wt-money-display [value]="terms.remuneration" />
+                  · frais HT <wt-money-display [value]="terms.expenses ?? null" />
+                </p>
+              }
+              <div class="selection-fields">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-label>Délai de confirmation (heures)</mat-label>
+                  <input id="selection-hours" matInput formControlName="hours" inputmode="numeric" autocomplete="off"
+                    [attr.aria-invalid]="fieldError() ? true : null" [attr.aria-describedby]="fieldError() ? 'selection-error' : 'selection-help'">
+                </mat-form-field>
+                <span id="selection-help" class="field-help">Entre {{ hours.min }} et {{ hours.max }} h, {{ hours.default }} h par défaut.</span>
+              </div>
+              @if (fieldError()) { <p id="selection-error" class="field-error" role="alert">{{ fieldError() }}</p> }
+              <div class="form-actions">
+                <button matButton="filled" type="submit" [disabled]="busy()">Réserver pour ce technicien</button>
+                <button matButton type="button" [disabled]="busy()" (click)="cancelSelection()">Annuler</button>
+                @if (busy()) { <span class="form-status" role="status">Commande en cours…</span> }
+              </div>
+            </form>
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  @if (closed().length > 0) {
+    <div class="applications-head"><h4>Historique des affectations</h4></div>
+    <ol class="timeline">
+      @for (item of closed(); track item.assignmentId) {
+        <li>
+          <span class="timeline-dot" aria-hidden="true"></span>
+          <div class="timeline-body">
+            <div class="timeline-head">
+              <strong>{{ candidateName(item.technician) }}</strong>
+              <wt-status-label [label]="assignmentStateLabel(item.state)" [tone]="assignmentStateTone(item.state)" />
+            </div>
+            <p>Réservée le {{ formatDateTime(item.reservedAt) }}@if (item.decidedAt) { · clôturée le {{ formatDateTime(item.decidedAt) }} }</p>
+            @if (item.acceptedTerms; as terms) {
+              <p>Conditions acceptées : révision {{ terms.revision }}, rémunération HT <wt-money-display [value]="terms.remuneration" /></p>
+            }
+            @if (item.releaseReason) { <p>Motif : {{ item.releaseReason }}</p> }
+          </div>
+        </li>
+      }
+    </ol>
+  }
+</section>

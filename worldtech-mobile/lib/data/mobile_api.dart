@@ -53,6 +53,36 @@ abstract interface class MobileGateway {
     String? cursor,
     List<String> skills,
   });
+
+  Future<CommandReceipt> applyToMission({
+    required String accessToken,
+    required String missionId,
+    required int financialRevision,
+    required String idempotencyKey,
+  });
+
+  Future<CommandReceipt> withdrawApplication({
+    required String accessToken,
+    required String missionId,
+    required String idempotencyKey,
+  });
+
+  Future<List<OwnApplication>> myApplications(String accessToken);
+
+  Future<List<OwnAssignment>> myAssignments(String accessToken);
+
+  Future<CommandReceipt> confirmAssignment({
+    required String accessToken,
+    required String assignmentId,
+    required int financialRevision,
+    required String idempotencyKey,
+  });
+
+  Future<CommandReceipt> declineAssignment({
+    required String accessToken,
+    required String assignmentId,
+    required String idempotencyKey,
+  });
 }
 
 class MobileApi implements MobileGateway {
@@ -290,6 +320,122 @@ class MobileApi implements MobileGateway {
     );
   }
 
+  static const String _technicianRoot = '/api/mobile/v1/technician';
+
+  /// Taille maximale acceptée par le serveur : l'historique d'un technicien
+  /// tient sur une page.
+  static const int _historySize = 100;
+
+  @override
+  Future<CommandReceipt> applyToMission({
+    required String accessToken,
+    required String missionId,
+    required int financialRevision,
+    required String idempotencyKey,
+  }) {
+    return _command(
+      '$_technicianRoot/missions/${Uri.encodeComponent(missionId)}/applications',
+      accessToken: accessToken,
+      idempotencyKey: idempotencyKey,
+      body: {'financialRevision': financialRevision},
+    );
+  }
+
+  @override
+  Future<CommandReceipt> withdrawApplication({
+    required String accessToken,
+    required String missionId,
+    required String idempotencyKey,
+  }) {
+    return _command(
+      '$_technicianRoot/missions/${Uri.encodeComponent(missionId)}'
+      '/applications/withdraw',
+      accessToken: accessToken,
+      idempotencyKey: idempotencyKey,
+    );
+  }
+
+  @override
+  Future<List<OwnApplication>> myApplications(String accessToken) async {
+    final response = await _send(
+      'GET',
+      _uri(
+        '$_technicianRoot/applications',
+        query: {'page': '0', 'size': '$_historySize'},
+      ),
+      accessToken: accessToken,
+    );
+    return _readModel(
+      response,
+      () => parseItems(_jsonObject(response), OwnApplication.fromJson),
+    );
+  }
+
+  @override
+  Future<List<OwnAssignment>> myAssignments(String accessToken) async {
+    final response = await _send(
+      'GET',
+      _uri(
+        '$_technicianRoot/assignments',
+        query: {'page': '0', 'size': '$_historySize'},
+      ),
+      accessToken: accessToken,
+    );
+    return _readModel(
+      response,
+      () => parseItems(_jsonObject(response), OwnAssignment.fromJson),
+    );
+  }
+
+  @override
+  Future<CommandReceipt> confirmAssignment({
+    required String accessToken,
+    required String assignmentId,
+    required int financialRevision,
+    required String idempotencyKey,
+  }) {
+    return _command(
+      '$_technicianRoot/assignments/${Uri.encodeComponent(assignmentId)}'
+      '/confirm',
+      accessToken: accessToken,
+      idempotencyKey: idempotencyKey,
+      body: {'financialRevision': financialRevision},
+    );
+  }
+
+  @override
+  Future<CommandReceipt> declineAssignment({
+    required String accessToken,
+    required String assignmentId,
+    required String idempotencyKey,
+  }) {
+    return _command(
+      '$_technicianRoot/assignments/${Uri.encodeComponent(assignmentId)}'
+      '/decline',
+      accessToken: accessToken,
+      idempotencyKey: idempotencyKey,
+    );
+  }
+
+  Future<CommandReceipt> _command(
+    String path, {
+    required String accessToken,
+    required String idempotencyKey,
+    Map<String, Object?>? body,
+  }) async {
+    final response = await _send(
+      'POST',
+      _uri(path),
+      body: body,
+      accessToken: accessToken,
+      extraHeaders: {'Idempotency-Key': idempotencyKey},
+    );
+    return _readModel(
+      response,
+      () => CommandReceipt.fromJson(_jsonObject(response)),
+    );
+  }
+
   Uri _uri(
     String path, {
     Map<String, String>? query,
@@ -384,6 +530,8 @@ class MobileApi implements MobileGateway {
     if (status == 401) {
       return 'E-mail ou mot de passe incorrect, ou session expirée.';
     }
+    final assignmentMessage = _assignmentMessage(code);
+    if (assignmentMessage != null) return assignmentMessage;
     if (status == 403) {
       return 'Ce compte n’a pas accès à cette opération. Vérifiez votre statut et votre adresse e-mail.';
     }
@@ -412,7 +560,7 @@ class MobileApi implements MobileGateway {
       return 'Aucun CV PDF n’est encore téléversé.';
     }
     if (code == 'INVALID_IDEMPOTENCY_KEY' || code == 'IDEMPOTENCY_CONFLICT') {
-      return 'La soumission a déjà été traitée ou a expiré. Rechargez le dossier.';
+      return 'Cette demande a déjà été traitée ou a expiré. Actualisez avant de réessayer.';
     }
     if (code == 'INVALID_TECHNICIAN_INPUT' ||
         code == 'INVALID_REQUEST' ||
@@ -420,6 +568,27 @@ class MobileApi implements MobileGateway {
       return 'Les informations envoyées sont invalides.';
     }
     return 'La requête n’a pas pu aboutir.';
+  }
+
+  /// Codes du lot 08 : 404 ne distingue pas « inexistant » de « pas à vous ».
+  String? _assignmentMessage(String? code) {
+    return switch (code) {
+      'ASSIGNMENT_TERMS_CHANGED' =>
+        'Les conditions de la mission ont changé. Relisez-les avant de '
+            'continuer.',
+      'ASSIGNMENT_EXPIRED' =>
+        'Le délai de confirmation est dépassé : la réservation n’est plus '
+            'valable.',
+      'ASSIGNMENT_STATE_CONFLICT' =>
+        'La mission a changé d’état entre-temps. Actualisez la liste.',
+      'TECHNICIAN_NOT_ELIGIBLE' =>
+        'Votre compte ne permet pas cette action pour le moment.',
+      'MISSION_UNAVAILABLE' => 'Cette mission n’est plus disponible.',
+      'APPLICATION_NOT_FOUND' => 'Candidature introuvable.',
+      'ASSIGNMENT_NOT_FOUND' => 'Réservation introuvable.',
+      'INVALID_ASSIGNMENT_INPUT' => 'Les informations envoyées sont invalides.',
+      _ => null,
+    };
   }
 
   Map<String, dynamic> _jsonObject(http.Response response) {

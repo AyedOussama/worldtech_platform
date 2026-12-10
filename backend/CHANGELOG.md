@@ -1,5 +1,22 @@
 # Historique des révisions
 
+## Lot 08 (complément) — 10 décembre 2026
+
+- File transverse ADMIN `GET /api/web/v1/admin/mission-applications/pending` : candidatures en attente sur les missions encore attribuables, les plus récentes d'abord, avec le candidat (sans contact) et la mission (compte, site, fenêtre). ADMIN avec MFA récente, `no-store`, taille 1–100.
+- V22 additive : index partiel des candidatures `SUBMITTED` par date. Port `MissionReservations.adminMissions` (lecture groupée, sans lecture de table croisée).
+- OpenAPI 0.11.0 (**136 chemins, 113 schémas**). **352 tests Java**, verify complet vert. Consommée par le tableau de bord du backoffice (rafraîchissement automatique toutes les 30 s).
+
+## Lot 08 (backend) — 09 décembre 2026
+
+- Nouveau module `assignments` :
+  - candidature simple d'un TECHNICIAN actif sur la révision courante d'une mission publiée non commencée, retrait avant sélection, nouvelle soumission possible ;
+  - sélection ADMIN = réservation (24 h par défaut, 1–72 h, bornée au début de fenêtre) ;
+  - confirmation avec la révision courante et conditions acceptées figées ; refus, expiration (job toutes les 60 s) et libération ADMIN motivée.
+- Nouveaux états de mission `AWAITING_CONFIRMATION`, `PLANNED` et `EXPIRED`. La mission revient à `PUBLISHED` après un refus, une expiration ou une libération, ou passe à `EXPIRED` si sa fenêtre a commencé. Révision financière autorisée pendant la réservation, refusée après confirmation. La découverte exclut les missions commencées.
+- V21 additive : élargissement de `mission.state`, candidatures et historique append-only, affectations avec instantané des conditions, index unique partiel (au plus une affectation active par mission), droits `UPDATE` par colonne, nouveaux événements d'outbox.
+- Ports publics `MissionReservations`, `TechnicianEligibility`, `TechnicianDirectory` ; OpenAPI 0.10.0 (**135 chemins, 110 schémas**).
+- **351 tests Java (176 Surefire + 175 Failsafe)**, dont les sélections concurrentes et la confirmation concurrente avec le job d'expiration. Frontend et mobile non adaptés. [Contrat](docs/lot-08-candidatures-affectations.md), [preuves et limites](docs/preuves/lot-08-verifications.md).
+
 ## Révision du lot 04 — 02 décembre 2026 (CV PDF téléversé)
 
 - Le lien `cvUrl` est remplacé par un CV PDF téléversé (multipart, 5 Mo maximum, signature `%PDF-` et marqueur `%%EOF`, nom normalisé, SHA-256). Le contenu privé est stocké dans PostgreSQL (`bytea`), jamais exposé par une URL publique.

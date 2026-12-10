@@ -79,6 +79,23 @@ public class JdbcMissionStore implements MissionStore {
                         +"WHERE m.account_id=? AND m.site_id=? AND m.mission_id=? ORDER BY f.revision_number DESC LIMIT 1",
                 JdbcMissionStore::revision,account,site,mission).stream().findFirst();
     }
+    @Override public Mission lockById(UUID mission) {
+        return jdbc.query(SELECT+" WHERE m.mission_id=? FOR UPDATE OF m",JdbcMissionStore::mission,mission)
+                .stream().findFirst().orElseThrow(()->new MissionFailure(MissionFailure.Code.MISSION_NOT_FOUND));
+    }
+    @Override public Mission find(UUID account,UUID site,UUID mission) {
+        return jdbc.query(SELECT+" WHERE m.account_id=? AND m.site_id=? AND m.mission_id=?",JdbcMissionStore::mission,account,site,mission)
+                .stream().findFirst().orElseThrow(()->new MissionFailure(MissionFailure.Code.MISSION_NOT_FOUND));
+    }
+    @Override public Mission changeState(Mission current,Mission.State target,Instant now) {
+        updated(jdbc.update("UPDATE app.mission SET state=?,version=version+1,updated_at=? WHERE account_id=? AND site_id=? AND mission_id=? AND version=?",
+                target.name(),ts(now),current.accountId(),current.siteId(),current.missionId(),current.version()));
+        return lock(current.accountId(),current.siteId(),current.missionId());
+    }
+    @Override public List<Mission> byIds(List<UUID> missions) {
+        if(missions.isEmpty()) { return List.of(); }
+        return jdbc.query(SELECT+" WHERE m.mission_id=ANY(?::uuid[])",JdbcMissionStore::mission,(Object)missions.stream().map(UUID::toString).toArray(String[]::new));
+    }
     private static void updated(int count) { if(count!=1) { throw new MissionFailure(MissionFailure.Code.MISSION_VERSION_STALE); } }
     private static String name(Enum<?> value) { return value==null?null:value.name(); }
     private static Timestamp ts(Instant instant) { return Timestamp.from(instant); }

@@ -636,7 +636,7 @@ export type MissionFinancialBody = {
 export type MissionCommandView = {
     resourceId: string;
     version: number;
-    state: 'DRAFT' | 'PUBLISHED';
+    state: 'DRAFT' | 'PUBLISHED' | 'AWAITING_CONFIRMATION' | 'PLANNED' | 'EXPIRED';
 };
 
 export type MissionSummaryView = {
@@ -652,7 +652,7 @@ export type MissionSummaryView = {
     publicLatitude: string;
     publicLongitude: string;
     publicLabel?: string | null;
-    state: 'DRAFT' | 'PUBLISHED';
+    state: 'DRAFT' | 'PUBLISHED' | 'AWAITING_CONFIRMATION' | 'PLANNED' | 'EXPIRED';
     financialRevision: number;
     version: number;
     createdAt: string;
@@ -716,6 +716,172 @@ export type MissionDiscoveryItemView = {
 export type MissionDiscoveryPageView = {
     items: Array<MissionDiscoveryItemView>;
     nextCursor?: string | null;
+};
+
+/**
+ * Commande ADMIN : version de la MISSION (ETag). Commande technicien : version de la candidature ou de l'affectation.
+ */
+export type AssignmentCommandView = {
+    resourceId: string;
+    version: number;
+    state: string;
+};
+
+export type ApplicationBody = {
+    /**
+     * Révision des conditions vue ; 409 ASSIGNMENT_TERMS_CHANGED si elle n'est plus courante.
+     */
+    financialRevision: number;
+};
+
+export type SelectionBody = {
+    confirmationHours?: number | null;
+};
+
+export type ReleaseBody = {
+    reason: string;
+};
+
+export type AssignmentTermsView = {
+    revision: number;
+    remuneration: string;
+    expenses?: string | null;
+    currency: 'EUR';
+    taxBasis: 'HT';
+    remunerationBasis: 'FIXED';
+    expensesBasis: 'FIXED';
+};
+
+/**
+ * Fiche minimale du candidat : ni email, ni téléphone, ni CV.
+ */
+export type CandidateView = {
+    userId: string;
+    firstName?: string | null;
+    lastName?: string | null;
+    baseCity?: string | null;
+    declaredSkills: Array<string>;
+};
+
+export type AdminApplicationView = {
+    applicationId: string;
+    technician: CandidateView;
+    state: 'SUBMITTED' | 'WITHDRAWN' | 'SELECTED' | 'NOT_SELECTED';
+    seenFinancialRevision: number;
+    version: number;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type AdminApplicationPageView = {
+    items: Array<AdminApplicationView>;
+    total: number;
+    page: number;
+    size: number;
+};
+
+export type AdminAssignmentView = {
+    assignmentId: string;
+    applicationId: string;
+    technician: CandidateView;
+    state: 'RESERVED' | 'CONFIRMED' | 'DECLINED' | 'EXPIRED' | 'RELEASED';
+    selectedFinancialRevision: number;
+    reservedAt: string;
+    expiresAt: string;
+    decidedAt?: string | null;
+    acceptedTerms?: AssignmentTermsView | null;
+    releaseReason?: string | null;
+    version: number;
+};
+
+export type AdminAssignmentPageView = {
+    items: Array<AdminAssignmentView>;
+    total: number;
+    page: number;
+    size: number;
+};
+
+/**
+ * Projection publique ; aucune adresse, aucun contact, aucun compte.
+ */
+export type TechnicianMissionView = {
+    missionId: string;
+    title: string;
+    publicSummary: string;
+    skills: Array<string>;
+    windowStart: string;
+    windowEnd: string;
+    publicLatitude: string;
+    publicLongitude: string;
+    publicLabel?: string | null;
+    published: boolean;
+};
+
+/**
+ * Rattachement compte/site pour ouvrir la mission ; aucun montant ni adresse.
+ */
+export type PendingMissionView = {
+    missionId: string;
+    accountId: string;
+    siteId: string;
+    title: string;
+    publicLabel?: string | null;
+    windowStart: string;
+    windowEnd: string;
+    financialRevision: number;
+};
+
+export type PendingApplicationView = {
+    applicationId: string;
+    technician: CandidateView;
+    seenFinancialRevision: number;
+    createdAt: string;
+    mission: PendingMissionView;
+};
+
+export type PendingApplicationPageView = {
+    items: Array<PendingApplicationView>;
+    total: number;
+    truncated: boolean;
+};
+
+export type OwnApplicationView = {
+    applicationId: string;
+    state: 'SUBMITTED' | 'WITHDRAWN' | 'SELECTED' | 'NOT_SELECTED';
+    seenFinancialRevision: number;
+    createdAt: string;
+    updatedAt: string;
+    mission: TechnicianMissionView;
+    currentTerms?: AssignmentTermsView | null;
+};
+
+export type OwnApplicationPageView = {
+    items: Array<OwnApplicationView>;
+    page: number;
+    size: number;
+};
+
+export type OwnAssignmentView = {
+    assignmentId: string;
+    state: 'RESERVED' | 'CONFIRMED' | 'DECLINED' | 'EXPIRED' | 'RELEASED';
+    reservedAt: string;
+    expiresAt: string;
+    decidedAt?: string | null;
+    mission: TechnicianMissionView;
+    /**
+     * Présentes seulement pendant la réservation.
+     */
+    currentTerms?: AssignmentTermsView | null;
+    /**
+     * Instantané immuable après confirmation.
+     */
+    acceptedTerms?: AssignmentTermsView | null;
+};
+
+export type OwnAssignmentPageView = {
+    items: Array<OwnAssignmentView>;
+    page: number;
+    size: number;
 };
 
 export type ClientRegistrationBodyWritable = {
@@ -803,7 +969,7 @@ export type AdmissionState = 'DRAFT' | 'SUBMITTED' | 'NEEDS_INFORMATION' | 'APPR
 
 export type MissionId = string;
 
-export type MissionStateFilter = 'DRAFT' | 'PUBLISHED';
+export type MissionStateFilter = 'DRAFT' | 'PUBLISHED' | 'AWAITING_CONFIRMATION' | 'PLANNED' | 'EXPIRED';
 
 export type MissionAfterRevision = number;
 
@@ -832,6 +998,12 @@ export type MissionWindowTo = string;
  * Curseur opaque Base64URL issu de nextCursor.
  */
 export type MissionCursor = string;
+
+export type ApplicationId = string;
+
+export type AssignmentId = string;
+
+export type ApplicationStateFilter = 'SUBMITTED' | 'WITHDRAWN' | 'SELECTED' | 'NOT_SELECTED';
 
 export type ContractDefinition = ContractDefinitionBody;
 
@@ -4934,7 +5106,7 @@ export type GetApiWebV1AdminClientAccountsByAccountIdSitesBySiteIdMissionsData =
         siteId: string;
     };
     query?: {
-        state?: 'DRAFT' | 'PUBLISHED';
+        state?: 'DRAFT' | 'PUBLISHED' | 'AWAITING_CONFIRMATION' | 'PLANNED' | 'EXPIRED';
         page?: number;
         size?: number;
     };
@@ -5168,3 +5340,345 @@ export type GetApiMobileV1TechnicianMissionsNearbyResponses = {
 };
 
 export type GetApiMobileV1TechnicianMissionsNearbyResponse = GetApiMobileV1TechnicianMissionsNearbyResponses[keyof GetApiMobileV1TechnicianMissionsNearbyResponses];
+
+export type GetApiWebV1AdminClientAccountsByAccountIdSitesBySiteIdMissionsByMissionIdApplicationsData = {
+    body?: never;
+    path: {
+        accountId: string;
+        siteId: string;
+        missionId: string;
+    };
+    query?: {
+        state?: 'SUBMITTED' | 'WITHDRAWN' | 'SELECTED' | 'NOT_SELECTED';
+        page?: number;
+        size?: number;
+    };
+    url: '/api/web/v1/admin/client-accounts/{accountId}/sites/{siteId}/missions/{missionId}/applications';
+};
+
+export type GetApiWebV1AdminClientAccountsByAccountIdSitesBySiteIdMissionsByMissionIdApplicationsErrors = {
+    /**
+     * Erreur expurgée RFC 9457. Les refus de sécurité utilisent aussi ce format, sans redirection vers une page de connexion. Aucun access token, message d'exception, SQL, valeur rejetée ou URL demandée dans le corps.
+     */
+    default: ProblemDetail;
+};
+
+export type GetApiWebV1AdminClientAccountsByAccountIdSitesBySiteIdMissionsByMissionIdApplicationsError = GetApiWebV1AdminClientAccountsByAccountIdSitesBySiteIdMissionsByMissionIdApplicationsErrors[keyof GetApiWebV1AdminClientAccountsByAccountIdSitesBySiteIdMissionsByMissionIdApplicationsErrors];
+
+export type GetApiWebV1AdminClientAccountsByAccountIdSitesBySiteIdMissionsByMissionIdApplicationsResponses = {
+    /**
+     * Candidatures du seul site autorisé
+     */
+    200: AdminApplicationPageView;
+};
+
+export type GetApiWebV1AdminClientAccountsByAccountIdSitesBySiteIdMissionsByMissionIdApplicationsResponse = GetApiWebV1AdminClientAccountsByAccountIdSitesBySiteIdMissionsByMissionIdApplicationsResponses[keyof GetApiWebV1AdminClientAccountsByAccountIdSitesBySiteIdMissionsByMissionIdApplicationsResponses];
+
+export type PostApiWebV1AdminClientAccountsByAccountIdSitesBySiteIdMissionsByMissionIdApplicationsByApplicationIdSelectData = {
+    body: SelectionBody;
+    headers: {
+        /**
+         * ETag fort de la dernière lecture ; pas de wildcard. 412 si périmé.
+         */
+        'If-Match': string;
+        'Idempotency-Key': string;
+    };
+    path: {
+        accountId: string;
+        siteId: string;
+        missionId: string;
+        applicationId: string;
+    };
+    query?: never;
+    url: '/api/web/v1/admin/client-accounts/{accountId}/sites/{siteId}/missions/{missionId}/applications/{applicationId}/select';
+};
+
+export type PostApiWebV1AdminClientAccountsByAccountIdSitesBySiteIdMissionsByMissionIdApplicationsByApplicationIdSelectErrors = {
+    /**
+     * Erreur expurgée RFC 9457. Les refus de sécurité utilisent aussi ce format, sans redirection vers une page de connexion. Aucun access token, message d'exception, SQL, valeur rejetée ou URL demandée dans le corps.
+     */
+    default: ProblemDetail;
+};
+
+export type PostApiWebV1AdminClientAccountsByAccountIdSitesBySiteIdMissionsByMissionIdApplicationsByApplicationIdSelectError = PostApiWebV1AdminClientAccountsByAccountIdSitesBySiteIdMissionsByMissionIdApplicationsByApplicationIdSelectErrors[keyof PostApiWebV1AdminClientAccountsByAccountIdSitesBySiteIdMissionsByMissionIdApplicationsByApplicationIdSelectErrors];
+
+export type PostApiWebV1AdminClientAccountsByAccountIdSitesBySiteIdMissionsByMissionIdApplicationsByApplicationIdSelectResponses = {
+    /**
+     * Affectation réservée ; ETag = nouvelle version de la mission
+     */
+    200: AssignmentCommandView;
+};
+
+export type PostApiWebV1AdminClientAccountsByAccountIdSitesBySiteIdMissionsByMissionIdApplicationsByApplicationIdSelectResponse = PostApiWebV1AdminClientAccountsByAccountIdSitesBySiteIdMissionsByMissionIdApplicationsByApplicationIdSelectResponses[keyof PostApiWebV1AdminClientAccountsByAccountIdSitesBySiteIdMissionsByMissionIdApplicationsByApplicationIdSelectResponses];
+
+export type GetApiWebV1AdminClientAccountsByAccountIdSitesBySiteIdMissionsByMissionIdAssignmentsData = {
+    body?: never;
+    path: {
+        accountId: string;
+        siteId: string;
+        missionId: string;
+    };
+    query?: {
+        page?: number;
+        size?: number;
+    };
+    url: '/api/web/v1/admin/client-accounts/{accountId}/sites/{siteId}/missions/{missionId}/assignments';
+};
+
+export type GetApiWebV1AdminClientAccountsByAccountIdSitesBySiteIdMissionsByMissionIdAssignmentsErrors = {
+    /**
+     * Erreur expurgée RFC 9457. Les refus de sécurité utilisent aussi ce format, sans redirection vers une page de connexion. Aucun access token, message d'exception, SQL, valeur rejetée ou URL demandée dans le corps.
+     */
+    default: ProblemDetail;
+};
+
+export type GetApiWebV1AdminClientAccountsByAccountIdSitesBySiteIdMissionsByMissionIdAssignmentsError = GetApiWebV1AdminClientAccountsByAccountIdSitesBySiteIdMissionsByMissionIdAssignmentsErrors[keyof GetApiWebV1AdminClientAccountsByAccountIdSitesBySiteIdMissionsByMissionIdAssignmentsErrors];
+
+export type GetApiWebV1AdminClientAccountsByAccountIdSitesBySiteIdMissionsByMissionIdAssignmentsResponses = {
+    /**
+     * Affectations, la plus récente en premier
+     */
+    200: AdminAssignmentPageView;
+};
+
+export type GetApiWebV1AdminClientAccountsByAccountIdSitesBySiteIdMissionsByMissionIdAssignmentsResponse = GetApiWebV1AdminClientAccountsByAccountIdSitesBySiteIdMissionsByMissionIdAssignmentsResponses[keyof GetApiWebV1AdminClientAccountsByAccountIdSitesBySiteIdMissionsByMissionIdAssignmentsResponses];
+
+export type PostApiWebV1AdminClientAccountsByAccountIdSitesBySiteIdMissionsByMissionIdAssignmentsByAssignmentIdReleaseData = {
+    body: ReleaseBody;
+    headers: {
+        /**
+         * ETag fort de la dernière lecture ; pas de wildcard. 412 si périmé.
+         */
+        'If-Match': string;
+        'Idempotency-Key': string;
+    };
+    path: {
+        accountId: string;
+        siteId: string;
+        missionId: string;
+        assignmentId: string;
+    };
+    query?: never;
+    url: '/api/web/v1/admin/client-accounts/{accountId}/sites/{siteId}/missions/{missionId}/assignments/{assignmentId}/release';
+};
+
+export type PostApiWebV1AdminClientAccountsByAccountIdSitesBySiteIdMissionsByMissionIdAssignmentsByAssignmentIdReleaseErrors = {
+    /**
+     * Erreur expurgée RFC 9457. Les refus de sécurité utilisent aussi ce format, sans redirection vers une page de connexion. Aucun access token, message d'exception, SQL, valeur rejetée ou URL demandée dans le corps.
+     */
+    default: ProblemDetail;
+};
+
+export type PostApiWebV1AdminClientAccountsByAccountIdSitesBySiteIdMissionsByMissionIdAssignmentsByAssignmentIdReleaseError = PostApiWebV1AdminClientAccountsByAccountIdSitesBySiteIdMissionsByMissionIdAssignmentsByAssignmentIdReleaseErrors[keyof PostApiWebV1AdminClientAccountsByAccountIdSitesBySiteIdMissionsByMissionIdAssignmentsByAssignmentIdReleaseErrors];
+
+export type PostApiWebV1AdminClientAccountsByAccountIdSitesBySiteIdMissionsByMissionIdAssignmentsByAssignmentIdReleaseResponses = {
+    /**
+     * Affectation libérée ; ETag = nouvelle version de la mission
+     */
+    200: AssignmentCommandView;
+};
+
+export type PostApiWebV1AdminClientAccountsByAccountIdSitesBySiteIdMissionsByMissionIdAssignmentsByAssignmentIdReleaseResponse = PostApiWebV1AdminClientAccountsByAccountIdSitesBySiteIdMissionsByMissionIdAssignmentsByAssignmentIdReleaseResponses[keyof PostApiWebV1AdminClientAccountsByAccountIdSitesBySiteIdMissionsByMissionIdAssignmentsByAssignmentIdReleaseResponses];
+
+export type GetApiWebV1AdminMissionApplicationsPendingData = {
+    body?: never;
+    path?: never;
+    query?: {
+        size?: number;
+    };
+    url: '/api/web/v1/admin/mission-applications/pending';
+};
+
+export type GetApiWebV1AdminMissionApplicationsPendingErrors = {
+    /**
+     * Erreur expurgée RFC 9457. Les refus de sécurité utilisent aussi ce format, sans redirection vers une page de connexion. Aucun access token, message d'exception, SQL, valeur rejetée ou URL demandée dans le corps.
+     */
+    default: ProblemDetail;
+};
+
+export type GetApiWebV1AdminMissionApplicationsPendingError = GetApiWebV1AdminMissionApplicationsPendingErrors[keyof GetApiWebV1AdminMissionApplicationsPendingErrors];
+
+export type GetApiWebV1AdminMissionApplicationsPendingResponses = {
+    /**
+     * File ADMIN (rôle ADMIN, MFA récente)
+     */
+    200: PendingApplicationPageView;
+};
+
+export type GetApiWebV1AdminMissionApplicationsPendingResponse = GetApiWebV1AdminMissionApplicationsPendingResponses[keyof GetApiWebV1AdminMissionApplicationsPendingResponses];
+
+export type PostApiMobileV1TechnicianMissionsByMissionIdApplicationsData = {
+    body: ApplicationBody;
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        missionId: string;
+    };
+    query?: never;
+    url: '/api/mobile/v1/technician/missions/{missionId}/applications';
+};
+
+export type PostApiMobileV1TechnicianMissionsByMissionIdApplicationsErrors = {
+    /**
+     * Erreur expurgée RFC 9457. Les refus de sécurité utilisent aussi ce format, sans redirection vers une page de connexion. Aucun access token, message d'exception, SQL, valeur rejetée ou URL demandée dans le corps.
+     */
+    default: ProblemDetail;
+};
+
+export type PostApiMobileV1TechnicianMissionsByMissionIdApplicationsError = PostApiMobileV1TechnicianMissionsByMissionIdApplicationsErrors[keyof PostApiMobileV1TechnicianMissionsByMissionIdApplicationsErrors];
+
+export type PostApiMobileV1TechnicianMissionsByMissionIdApplicationsResponses = {
+    /**
+     * Candidature soumise
+     */
+    200: AssignmentCommandView;
+};
+
+export type PostApiMobileV1TechnicianMissionsByMissionIdApplicationsResponse = PostApiMobileV1TechnicianMissionsByMissionIdApplicationsResponses[keyof PostApiMobileV1TechnicianMissionsByMissionIdApplicationsResponses];
+
+export type PostApiMobileV1TechnicianMissionsByMissionIdApplicationsWithdrawData = {
+    body?: never;
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        missionId: string;
+    };
+    query?: never;
+    url: '/api/mobile/v1/technician/missions/{missionId}/applications/withdraw';
+};
+
+export type PostApiMobileV1TechnicianMissionsByMissionIdApplicationsWithdrawErrors = {
+    /**
+     * Erreur expurgée RFC 9457. Les refus de sécurité utilisent aussi ce format, sans redirection vers une page de connexion. Aucun access token, message d'exception, SQL, valeur rejetée ou URL demandée dans le corps.
+     */
+    default: ProblemDetail;
+};
+
+export type PostApiMobileV1TechnicianMissionsByMissionIdApplicationsWithdrawError = PostApiMobileV1TechnicianMissionsByMissionIdApplicationsWithdrawErrors[keyof PostApiMobileV1TechnicianMissionsByMissionIdApplicationsWithdrawErrors];
+
+export type PostApiMobileV1TechnicianMissionsByMissionIdApplicationsWithdrawResponses = {
+    /**
+     * Candidature retirée
+     */
+    200: AssignmentCommandView;
+};
+
+export type PostApiMobileV1TechnicianMissionsByMissionIdApplicationsWithdrawResponse = PostApiMobileV1TechnicianMissionsByMissionIdApplicationsWithdrawResponses[keyof PostApiMobileV1TechnicianMissionsByMissionIdApplicationsWithdrawResponses];
+
+export type GetApiMobileV1TechnicianApplicationsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        page?: number;
+        size?: number;
+    };
+    url: '/api/mobile/v1/technician/applications';
+};
+
+export type GetApiMobileV1TechnicianApplicationsErrors = {
+    /**
+     * Erreur expurgée RFC 9457. Les refus de sécurité utilisent aussi ce format, sans redirection vers une page de connexion. Aucun access token, message d'exception, SQL, valeur rejetée ou URL demandée dans le corps.
+     */
+    default: ProblemDetail;
+};
+
+export type GetApiMobileV1TechnicianApplicationsError = GetApiMobileV1TechnicianApplicationsErrors[keyof GetApiMobileV1TechnicianApplicationsErrors];
+
+export type GetApiMobileV1TechnicianApplicationsResponses = {
+    /**
+     * Candidatures du technicien connecté
+     */
+    200: OwnApplicationPageView;
+};
+
+export type GetApiMobileV1TechnicianApplicationsResponse = GetApiMobileV1TechnicianApplicationsResponses[keyof GetApiMobileV1TechnicianApplicationsResponses];
+
+export type GetApiMobileV1TechnicianAssignmentsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        page?: number;
+        size?: number;
+    };
+    url: '/api/mobile/v1/technician/assignments';
+};
+
+export type GetApiMobileV1TechnicianAssignmentsErrors = {
+    /**
+     * Erreur expurgée RFC 9457. Les refus de sécurité utilisent aussi ce format, sans redirection vers une page de connexion. Aucun access token, message d'exception, SQL, valeur rejetée ou URL demandée dans le corps.
+     */
+    default: ProblemDetail;
+};
+
+export type GetApiMobileV1TechnicianAssignmentsError = GetApiMobileV1TechnicianAssignmentsErrors[keyof GetApiMobileV1TechnicianAssignmentsErrors];
+
+export type GetApiMobileV1TechnicianAssignmentsResponses = {
+    /**
+     * Affectations du technicien connecté
+     */
+    200: OwnAssignmentPageView;
+};
+
+export type GetApiMobileV1TechnicianAssignmentsResponse = GetApiMobileV1TechnicianAssignmentsResponses[keyof GetApiMobileV1TechnicianAssignmentsResponses];
+
+export type PostApiMobileV1TechnicianAssignmentsByAssignmentIdConfirmData = {
+    body: ApplicationBody;
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        assignmentId: string;
+    };
+    query?: never;
+    url: '/api/mobile/v1/technician/assignments/{assignmentId}/confirm';
+};
+
+export type PostApiMobileV1TechnicianAssignmentsByAssignmentIdConfirmErrors = {
+    /**
+     * Erreur expurgée RFC 9457. Les refus de sécurité utilisent aussi ce format, sans redirection vers une page de connexion. Aucun access token, message d'exception, SQL, valeur rejetée ou URL demandée dans le corps.
+     */
+    default: ProblemDetail;
+};
+
+export type PostApiMobileV1TechnicianAssignmentsByAssignmentIdConfirmError = PostApiMobileV1TechnicianAssignmentsByAssignmentIdConfirmErrors[keyof PostApiMobileV1TechnicianAssignmentsByAssignmentIdConfirmErrors];
+
+export type PostApiMobileV1TechnicianAssignmentsByAssignmentIdConfirmResponses = {
+    /**
+     * Affectation confirmée
+     */
+    200: AssignmentCommandView;
+};
+
+export type PostApiMobileV1TechnicianAssignmentsByAssignmentIdConfirmResponse = PostApiMobileV1TechnicianAssignmentsByAssignmentIdConfirmResponses[keyof PostApiMobileV1TechnicianAssignmentsByAssignmentIdConfirmResponses];
+
+export type PostApiMobileV1TechnicianAssignmentsByAssignmentIdDeclineData = {
+    body?: never;
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        assignmentId: string;
+    };
+    query?: never;
+    url: '/api/mobile/v1/technician/assignments/{assignmentId}/decline';
+};
+
+export type PostApiMobileV1TechnicianAssignmentsByAssignmentIdDeclineErrors = {
+    /**
+     * Erreur expurgée RFC 9457. Les refus de sécurité utilisent aussi ce format, sans redirection vers une page de connexion. Aucun access token, message d'exception, SQL, valeur rejetée ou URL demandée dans le corps.
+     */
+    default: ProblemDetail;
+};
+
+export type PostApiMobileV1TechnicianAssignmentsByAssignmentIdDeclineError = PostApiMobileV1TechnicianAssignmentsByAssignmentIdDeclineErrors[keyof PostApiMobileV1TechnicianAssignmentsByAssignmentIdDeclineErrors];
+
+export type PostApiMobileV1TechnicianAssignmentsByAssignmentIdDeclineResponses = {
+    /**
+     * Affectation refusée
+     */
+    200: AssignmentCommandView;
+};
+
+export type PostApiMobileV1TechnicianAssignmentsByAssignmentIdDeclineResponse = PostApiMobileV1TechnicianAssignmentsByAssignmentIdDeclineResponses[keyof PostApiMobileV1TechnicianAssignmentsByAssignmentIdDeclineResponses];

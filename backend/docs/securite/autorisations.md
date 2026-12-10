@@ -27,6 +27,7 @@ Conception du 27 octobre 2026, suivi du 18 novembre 2026. Identité/admission/pa
 | Découverte de missions | TECHNICIAN actif, habilité, éligible ; publication/filtres/rayon et pagination bornés | Ni attente/suspension, ni coordonnées/adresse/point privé, ni fichiers privés | 07 |
 | Candidater/retirer candidature | TECHNICIAN actif pour lui-même, mission et conditions courantes ; retrait selon état | Pas de candidature pour un tiers, doublon ou autres candidatures visibles ; retrait après confirmation hors procédure interdit | 08 |
 | Sélectionner, réaffecter | ADMIN avec MFA ; verrou mission, état/candidature/éligibilité revalidés | Jamais deux affectations actives ; historique conservé ; pas d'appel externe sous verrou | 08 |
+| File des candidatures en attente (tableau de bord) | ADMIN avec MFA ; lecture seule, `no-store` | Candidat sans email ni téléphone ; mission sans adresse exacte ni montant ; aucune mission commencée ou non publiée | 08 |
 | Confirmer/refuser réservation | TECHNICIAN sélectionné actif ; réservation non expirée et révision attendue | Candidature ou sélection seules ne donnent pas le détail privé ; pas de confirmation hors ligne | 08 |
 | Détail privé d'une mission | ADMIN avec MFA ; TECHNICIAN actif actuellement affecté **et confirmé** ; CLIENT via projection de son compte/site | Pas de contact/adresse exacte pour un candidat ou simple sélectionné ; refus au prochain accès après réaffectation | 07/08 |
 | Upload/téléchargement | Acteur autorisé sur le parent et visibilité du document ; téléchargement seulement après `CLEAN` | Propriété de l'upload seule insuffisante ; quarantaine si scan absent/indisponible ; jamais de bucket public | 09 |
@@ -109,6 +110,19 @@ Le refus de couverture est générique (`CONTRACT_NOT_APPLICABLE`) aussi bien po
 | Projection mobile | Conditions publiées, point public approximatif, distance | Point privé du site, compte, ticket, contrat, auteur, motif, proposition CLIENT ou prix facturé |
 
 La découverte ne donne aucun droit de candidature ou de réservation : la seule visibilité d'une mission publiée ne vaut pas affectation. Le point/distance sont des données publiques destinées à trier, pas une localisation exacte du site. Aucun `DELETE` runtime n'est accordé sur missions, compétences ou révisions.
+
+### Candidatures et affectations du lot 08 (09/12/2026)
+
+| Opération | Autorisé | Refus / contrôle |
+|---|---|---|
+| Candidater / soumettre de nouveau | TECHNICIAN MOBILE actif, vérifié, rôle exclusif ; mission `PUBLISHED`, fenêtre non commencée, révision vue = révision courante | Brouillon → 404 ; autre état ou fenêtre commencée → 409 ; révision périmée → 409 `ASSIGNMENT_TERMS_CHANGED` ; doublon actif → 409 |
+| Retirer | Le technicien lui-même, candidature `SUBMITTED` | Sélectionnée, non retenue ou déjà retirée → 409 |
+| Lister les candidatures (ADMIN) | ADMIN WEB récent/MFA, compte/site de la mission | Aucun email, téléphone ou identifiant de compte du candidat ; autre site → 404 |
+| Sélectionner | ADMIN récent/MFA, If-Match + Idempotency-Key, mission `PUBLISHED` non commencée, candidature `SUBMITTED`, éligibilité revalidée sous verrou | Version périmée → 412 ; technicien suspendu/non vérifié/cumul de rôle → 409 `TECHNICIAN_NOT_ELIGIBLE` ; jamais deux affectations actives (index unique partiel) |
+| Confirmer / refuser | Le technicien sélectionné, réservation `RESERVED` non échue ; confirmation avec la révision courante | Affectation d'un autre → 404 identique à l'absence ; échue → 409 `ASSIGNMENT_EXPIRED` ; révision différente → 409 |
+| Libérer | ADMIN récent/MFA, If-Match + Idempotency-Key, affectation active, motif obligatoire | Motif vide/trop long/de contrôle → 400 ; affectation close → 409 |
+
+La candidature ou la réservation ne donne aucun accès au détail privé de la mission (adresse, contact, ticket), réservé au lot 10. Les conditions acceptées sont figées dans l'affectation ; aucune révision n'est possible après confirmation. Aucun `DELETE` runtime sur les trois tables ; l'historique des candidatures est append-only.
 
 - 401 JSON pour identité absente/invalide sur une route protégée ; aucune page HTML de login ni redirection d'API inattendue.
 - 403 pour rôle, niveau MFA, statut ou CSRF insuffisant. Pour une lecture d'objet par un acteur authentifié du bon type mais hors périmètre, 404 masqué identique à l'absence, sans révéler l'existence de l'objet.

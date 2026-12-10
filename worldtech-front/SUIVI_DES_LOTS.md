@@ -11,7 +11,7 @@
 | FE05 | À faire | À faire | À faire | |
 | FE06 | À faire | À faire | À faire | |
 | FE07 | À faire | À faire | À faire | |
-| FE08 | À faire | À faire | À faire | |
+| FE08 | Vérifié localement (09/12/2026) — check complet, 116 unitaires dont panneau/sélection/reprise ; complément tableau de bord (10/12/2026) : 125 unitaires, recette réelle 15/15 | Vérifiée — recette Playwright 15/15 contre Spring réel (BE08), concurrence de sélection réelle ; Flutter non inclus | Vérifié localement — clair/sombre, ordinateur/téléphone ; pas de scan axe dédié | [Compte rendu](docs/comptes-rendus/FE08_CANDIDATURES_AFFECTATIONS.md) |
 | FE09 | À faire | À faire | À faire | |
 | FE10 | À faire | À faire | À faire | |
 | FE11 | À faire | À faire | À faire | |

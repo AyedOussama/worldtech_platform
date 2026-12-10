@@ -83,3 +83,26 @@ bool _sameDay(DateTime left, DateTime right) {
       left.month == right.month &&
       left.day == right.day;
 }
+
+/// « 10 déc. à 14:30 » (année ajoutée si elle diffère de [now]).
+String formatDateTime(DateTime value, {DateTime? now}) {
+  final local = value.toLocal();
+  final reference = (now ?? DateTime.now()).toLocal();
+  final year = local.year == reference.year ? '' : ' ${local.year}';
+  return '${local.day} ${_months[local.month - 1]}$year à ${_time(local)}';
+}
+
+/// Temps restant avant une échéance, arrondi à la minute inférieure.
+String formatRemaining(DateTime deadline, DateTime now) {
+  final left = deadline.difference(now);
+  if (left <= Duration.zero) return 'Délai dépassé';
+  final days = left.inDays;
+  final hours = left.inHours % 24;
+  final minutes = left.inMinutes % 60;
+  if (days > 0) return 'Il reste $days j $hours h';
+  if (left.inHours > 0) {
+    return 'Il reste $hours h ${minutes.toString().padLeft(2, '0')}';
+  }
+  if (minutes > 0) return 'Il reste $minutes min';
+  return 'Moins d’une minute';
+}

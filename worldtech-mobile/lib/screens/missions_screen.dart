@@ -8,7 +8,10 @@ import '../utils/display_format.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/app_text_field.dart';
 import '../widgets/primary_button.dart';
+import '../widgets/mission_parts.dart';
 import 'login_screen.dart';
+import 'mission_detail_sheet.dart';
+import 'my_missions_screen.dart';
 import 'technician_profile_screen.dart';
 
 class MissionsScreen extends StatefulWidget {
@@ -49,6 +52,7 @@ class _MissionsScreenState extends State<MissionsScreen> {
   String? _searchError;
   String? _selectedPlace = 'Paris';
   List<MissionSummary> _missions = const [];
+  TechnicianActivity _activity = const TechnicianActivity();
 
   @override
   void didChangeDependencies() {
@@ -108,6 +112,7 @@ class _MissionsScreenState extends State<MissionsScreen> {
       _errorMessage = null;
       _searchError = null;
     });
+    if (!append) _loadActivity();
 
     try {
       final page = await _session.nearbyMissions(
@@ -141,6 +146,43 @@ class _MissionsScreenState extends State<MissionsScreen> {
         _errorMessage = 'Impossible de charger les missions.';
       });
     }
+  }
+
+  /// Candidatures et réservations, chargées à côté de la découverte. Un échec
+  /// ici ne bloque pas la liste : « Mes missions » affiche l'erreur détaillée.
+  Future<void> _loadActivity() async {
+    try {
+      final activity = await _session.loadActivity();
+      if (mounted) setState(() => _activity = activity);
+    } catch (_) {
+      // Session expirée : la recherche de missions redirige déjà.
+    }
+  }
+
+  Future<void> _openMission(MissionSummary mission) async {
+    final outcome = await showMissionDetailSheet(
+      context,
+      mission: mission,
+      application: _activity.applicationFor(mission.id),
+    );
+    if (!mounted || outcome == null) return;
+    if (outcome.sessionExpired) {
+      _goToLogin();
+      return;
+    }
+    if (outcome.message != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(outcome.message!)));
+    }
+    await _loadMissions();
+  }
+
+  Future<void> _openMyMissions() async {
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const MyMissionsScreen()));
+    if (!mounted || !_session.hasSession) return;
+    if (_session.canDiscover) await _loadMissions();
   }
 
   double? _parseCoordinate(
@@ -225,6 +267,10 @@ class _MissionsScreenState extends State<MissionsScreen> {
                             child: _Sidebar(
                               account: account,
                               active: _session.canDiscover,
+                              onMyMissions: _openMyMissions,
+                              awaitingCount: _activity
+                                  .awaitingDecision(DateTime.now())
+                                  .length,
                               onRefresh: _refreshStatus,
                               onLogout: _logout,
                               onProfile: _openProfile,
@@ -254,6 +300,9 @@ class _MissionsScreenState extends State<MissionsScreen> {
                             onRefresh: _session.canDiscover
                                 ? () => _loadMissions()
                                 : _refreshStatus,
+                            onMyMissions: _session.canDiscover
+                                ? _openMyMissions
+                                : null,
                             onProfile: _openProfile,
                             onLogout: _logout,
                           ),
@@ -337,6 +386,18 @@ class _MissionsScreenState extends State<MissionsScreen> {
                     ),
                   )
                 else ...[
+                  if (_activity.awaitingDecision(DateTime.now()).isNotEmpty)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 18),
+                        child: _ReservationAlert(
+                          reservations: _activity.awaitingDecision(
+                            DateTime.now(),
+                          ),
+                          onOpen: _openMyMissions,
+                        ),
+                      ),
+                    ),
                   SliverToBoxAdapter(
                     child: _StatsRow(
                       missionCount: _missions.length,
@@ -356,7 +417,8 @@ class _MissionsScreenState extends State<MissionsScreen> {
                     nextCursor: _nextCursor,
                     onRetry: () => _loadMissions(),
                     onLoadMore: () => _loadMissions(append: true),
-                    onDetails: () => _comingSoon('Le détail des missions'),
+                    activity: _activity,
+                    onDetails: _openMission,
                   ),
                 ],
               ],
@@ -376,10 +438,14 @@ class _Sidebar extends StatelessWidget {
     required this.onLogout,
     required this.onProfile,
     required this.onComingSoon,
+    required this.onMyMissions,
+    this.awaitingCount = 0,
   });
 
   final AccountView? account;
   final bool active;
+  final VoidCallback onMyMissions;
+  final int awaitingCount;
   final Future<void> Function() onRefresh;
   final Future<void> Function() onLogout;
   final VoidCallback onProfile;
@@ -445,6 +511,14 @@ class _Sidebar extends StatelessWidget {
                               label: 'Missions',
                               active: true,
                               onTap: null,
+                            ),
+                            const SizedBox(height: 6),
+                            _SidebarNavItem(
+                              icon: Icons.assignment_turned_in_outlined,
+                              label: awaitingCount > 0
+                                  ? 'Mes missions ($awaitingCount à confirmer)'
+                                  : 'Mes missions',
+                              onTap: active ? onMyMissions : null,
                             ),
                             const SizedBox(height: 6),
                             _SidebarNavItem(
@@ -848,10 +922,12 @@ class _MobileTopBar extends StatelessWidget {
     required this.onRefresh,
     required this.onProfile,
     required this.onLogout,
+    this.onMyMissions,
   });
 
   final bool busy;
   final Future<void> Function() onRefresh;
+  final VoidCallback? onMyMissions;
   final VoidCallback onProfile;
   final Future<void> Function() onLogout;
 
@@ -880,6 +956,16 @@ class _MobileTopBar extends StatelessWidget {
               size: 21,
             ),
           ),
+          if (onMyMissions != null)
+            IconButton(
+              tooltip: 'Mes missions',
+              onPressed: onMyMissions,
+              icon: const Icon(
+                Icons.assignment_turned_in_outlined,
+                color: AppColors.navy,
+                size: 21,
+              ),
+            ),
           IconButton(
             tooltip: 'Mon profil',
             onPressed: onProfile,
@@ -1628,17 +1714,19 @@ class _MissionsSection extends StatelessWidget {
     required this.nextCursor,
     required this.onRetry,
     required this.onLoadMore,
+    required this.activity,
     required this.onDetails,
   });
 
   final List<MissionSummary> missions;
+  final TechnicianActivity activity;
   final bool loading;
   final String? errorMessage;
   final double radiusKm;
   final String? nextCursor;
   final VoidCallback onRetry;
   final VoidCallback onLoadMore;
-  final VoidCallback onDetails;
+  final void Function(MissionSummary) onDetails;
 
   /// Retourne un sliver : la liste n'instancie que les cartes visibles.
   @override
@@ -1671,7 +1759,8 @@ class _MissionsSection extends StatelessWidget {
                   itemBuilder: (context, index) => _MissionCard(
                     key: ValueKey(missions[index].id),
                     mission: missions[index],
-                    onDetails: onDetails,
+                    application: activity.applicationFor(missions[index].id),
+                    onDetails: () => onDetails(missions[index]),
                   ),
                   separatorBuilder: (context, index) =>
                       const SizedBox(height: 16),
@@ -1694,7 +1783,11 @@ class _MissionsSection extends StatelessWidget {
                               ? _MissionCard(
                                   key: ValueKey(missions[start + column].id),
                                   mission: missions[start + column],
-                                  onDetails: onDetails,
+                                  application: activity.applicationFor(
+                                    missions[start + column].id,
+                                  ),
+                                  onDetails: () =>
+                                      onDetails(missions[start + column]),
                                 )
                               : const SizedBox.shrink(),
                         ),
@@ -1716,13 +1809,17 @@ class _MissionsSection extends StatelessWidget {
   Widget _header() {
     return Row(
       children: [
-        const Text(
-          'À proximité',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.2,
-            color: AppColors.ink,
+        const Flexible(
+          child: Text(
+            'À proximité',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.2,
+              color: AppColors.ink,
+            ),
           ),
         ),
         if (missions.isNotEmpty) ...[
@@ -1788,9 +1885,11 @@ class _MissionCard extends StatelessWidget {
     super.key,
     required this.mission,
     required this.onDetails,
+    this.application,
   });
 
   final MissionSummary mission;
+  final OwnApplication? application;
   final VoidCallback onDetails;
 
   @override
@@ -1939,27 +2038,61 @@ class _MissionCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton.icon(
-              onPressed: onDetails,
-              icon: const Icon(Icons.arrow_forward_rounded, size: 16),
-              label: const Text('Voir la mission'),
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.blue,
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                textStyle: const TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
+          // Wrap : sur un écran étroit, le bouton passe sous l'état.
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              if (_applicationPill() case final pill?)
+                pill
+              else
+                const SizedBox(),
+              TextButton.icon(
+                onPressed: onDetails,
+                icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+                label: Text(
+                  application?.state == ApplicationState.submitted
+                      ? 'Voir ma candidature'
+                      : 'Voir et candidater',
+                ),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.blue,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  textStyle: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
-            ),
+            ],
           ),
         ],
       ),
     );
+  }
+
+  Widget? _applicationPill() {
+    return switch (application?.state) {
+      ApplicationState.submitted => const StatePill(
+        label: 'Candidature envoyée',
+      ),
+      ApplicationState.withdrawn => const StatePill(
+        label: 'Candidature retirée',
+        tone: PillTone.neutral,
+      ),
+      ApplicationState.notSelected => const StatePill(
+        label: 'Non retenue',
+        tone: PillTone.neutral,
+      ),
+      _ => null,
+    };
   }
 
   IconData _missionIcon(MissionSummary mission) {
@@ -1972,6 +2105,86 @@ class _MissionCard extends StatelessWidget {
       return Icons.security_rounded;
     }
     return Icons.build_circle_outlined;
+  }
+}
+
+/// Réservation(s) en attente : l'action la plus urgente du technicien.
+class _ReservationAlert extends StatelessWidget {
+  const _ReservationAlert({required this.reservations, required this.onOpen});
+
+  final List<OwnAssignment> reservations;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final first = reservations.first;
+    final count = reservations.length;
+    final title = count == 1
+        ? 'Une mission vous est réservée'
+        : '$count missions vous sont réservées';
+    final detail = count == 1
+        ? '${first.mission?.title ?? 'Mission'} · à confirmer avant le '
+              '${formatDateTime(first.expiresAt)}.'
+        : 'La plus proche échéance : ${formatDateTime(first.expiresAt)}.';
+    return SurfaceCard(
+      borderColor: const Color(0xFFFFD79A),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF7E8),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.timer_outlined,
+                  color: Color(0xFFB45F00),
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      detail,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        height: 1.45,
+                        color: AppColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          PrimaryButton(
+            label: 'Examiner et confirmer',
+            icon: Icons.arrow_forward_rounded,
+            height: 46,
+            onPressed: onOpen,
+          ),
+        ],
+      ),
+    );
   }
 }
 

@@ -2,7 +2,7 @@
 
 27 octobre 2026 — plan de réalisation, actualisé au lot 07 le 18 novembre 2026. Source : quinze prompts existants, cahier backend §15. Un lot/tranche vérifiable à la fois ; les travaux indépendants peuvent avancer sans inventer les règles d'un autre lot.
 
-**Lot 07 implémenté et vérifié localement ; suite possible : 08 — candidatures et affectations**, sans démarrage automatique. Approbation technicien avec CV PDF téléversé/relu et décision ADMIN (révision du 02/12/2026) ; antivirus (09) non livré, Google désactivé. Les [preuves de 07](preuves/lot-07-verifications.md) et [écarts de 02](preuves/lot-02-verifications.md) ne valent pas approbation de production.
+**Lot 08 (backend) implémenté et vérifié localement le 09/12/2026 ; interfaces backoffice (FE08) et mobile livrées localement le même jour ; suite : 09 — documents**, sans démarrage automatique. Approbation technicien avec CV PDF téléversé/relu et décision ADMIN (révision du 02/12/2026) ; antivirus (09) non livré, Google désactivé. Les [preuves de 08](preuves/lot-08-verifications.md), [de 07](preuves/lot-07-verifications.md) et [écarts de 02](preuves/lot-02-verifications.md) ne valent pas approbation de production.
 
 ## 1. Dépendances et critères de sortie
 
@@ -16,7 +16,7 @@
 | 05 Comptes/sites | 04 côté clients ; aucune approbation technicien nécessaire | Comptes/membres, parc et habilitations ; FK cohérentes et tests multi-comptes/sites | Livré localement : 243 Java + 6 Python, ADMIN seul écrit, CLIENT lit son périmètre ; V12–V13 et montée depuis V11 vérifiées |
 | 06 Tickets/contrats | 05 côté clients | Contrats versionnés, calendrier, incident et proposition client ; droits et contraintes de son contrat | Livré localement : 293 Java + 6 Python ; V14–V16, forfaits CLIENT facultatifs HT/EUR, couverture explicite et cycle confirmé, droits/concurrence/immutabilité testés |
 | 07 Missions/géographie | 06 | Publication, révisions admin, découverte bornée sans fuite ; tests spatiaux sur base réelle | Livré localement : 320 Java ; V17–V18, rémunération HT/EUR obligatoire, frais facultatifs, découverte TECHNICIAN ACTIVE bornée et index GiST testés ; affectation non incluse |
-| 08 Candidatures/affectation | 07 | Sélection/confirmation/expiration atomiques ; une affectation active et conditions acceptées conservées | À réaliser |
+| 08 Candidatures/affectation | 07 | Sélection/confirmation/expiration atomiques ; une affectation active et conditions acceptées conservées | Backend livré localement le 09/12/2026 : V21, module `assignments`, index unique partiel, délai 1–72 h, job d'expiration, concurrence testée ; backoffice FE08 et mobile livrés localement ; file ADMIN des candidatures en attente (V22, tableau de bord) le 10/12/2026 |
 | 09 Documents | 05 ; contrat des pièces d'admission 04 | Objets privés, autorisation par parent, quotas, quarantaine/scan ; indisponibilité du scan testée | À réaliser, parallélisable avec 06–08 ; requis avant approbation technicien |
 | 10 Interventions/rapports | 08 + 09 | Exécution, versions, attestation, PDF et rejeu hors ligne ; réaffectation/version périmée explicites | À réaliser |
 | 11 Notifications complètes | Événements des lots précédents | Workers/reprises/déduplication et suivi des échecs ; traitement multi-instance | À compléter, sans différer l'outbox minimale nécessaire dès 03/04 |
@@ -99,4 +99,8 @@ Proposition CLIENT : forfaits HT/EUR séparés, chacun facultatif, null non assi
 
 ADMIN seul crée et publie une mission depuis un site autorisé ; ticket et révision contractuelle facultatifs mais cohérents. Première révision financière à la publication, suivantes append-only avec motif interne. Compétences, fenêtre UTC et point public bornés. TECHNICIAN actif vérifié découvre uniquement les missions publiées par rayon 10–200 km, compétences et fenêtre, avec curseur stable ; aucune identité privée, adresse, contact, ticket ou contrat dans la projection. [Détails et limites](lot-07-missions.md).
 
-08 devra réserver une mission et ses conditions courantes de façon atomique, avec une seule affectation active ; 09 reste requis avant toute approbation technicien réelle.
+## 9. Contrat confirmé du lot 08
+
+Candidature simple d'un TECHNICIAN actif sur la révision courante d'une mission publiée non commencée ; retrait avant sélection. Sélection ADMIN = réservation (24 h par défaut, 1–72 h, bornée au début de fenêtre) ; confirmation avec la révision courante, conditions acceptées figées ; refus/expiration/libération ADMIN motivée → mission rouverte ou `EXPIRED`. Au plus une affectation active par mission, garantie en base. [Détails et limites](lot-08-candidatures-affectations.md).
+
+Le lot 10 devra exploiter l'affectation confirmée (détail privé, exécution) ; 09 reste requis avant toute approbation technicien réelle.

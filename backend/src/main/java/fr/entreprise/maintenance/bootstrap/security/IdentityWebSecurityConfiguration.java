@@ -132,11 +132,15 @@ public class IdentityWebSecurityConfiguration {
                                 clientTickets+"/{ticketId}/report-persistence",clientTickets+"/{ticketId}/messages").hasRole("CLIENT")
                         .requestMatchers(HttpMethod.GET,contracts,contracts+"/{contractId}",contracts+"/{contractId}/revisions",contracts+"/{contractId}/revisions/{revisionId}",
                                 adminTickets,adminTickets+"/{ticketId}",adminTickets+"/{ticketId}/proposals",adminTickets+"/{ticketId}/history",adminTickets+"/{ticketId}/messages",adminTickets+"/{ticketId}/internal-notes",
-                                adminMissions,adminMissions+"/{missionId}",adminMissions+"/{missionId}/financial-revisions").hasRole("ADMIN")
+                                adminMissions,adminMissions+"/{missionId}",adminMissions+"/{missionId}/financial-revisions",
+                                adminMissions+"/{missionId}/applications",adminMissions+"/{missionId}/assignments",
+                                fr.entreprise.maintenance.features.assignments.api.AdminAssignmentController.PENDING).hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST,contracts,contracts+"/{contractId}/revisions",adminTickets+"/{ticketId}/qualify",adminTickets+"/{ticketId}/start",
                                 adminTickets+"/{ticketId}/wait-client",adminTickets+"/{ticketId}/resume",adminTickets+"/{ticketId}/resolve",adminTickets+"/{ticketId}/cancel",
                                 adminTickets+"/{ticketId}/messages",adminTickets+"/{ticketId}/internal-notes",
-                                adminMissions,adminMissions+"/{missionId}/publish",adminMissions+"/{missionId}/financial-revisions").hasRole("ADMIN")
+                                adminMissions,adminMissions+"/{missionId}/publish",adminMissions+"/{missionId}/financial-revisions",
+                                adminMissions+"/{missionId}/applications/{applicationId}/select",
+                                adminMissions+"/{missionId}/assignments/{assignmentId}/release").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET,"/api/web/v1/client/accounts","/api/web/v1/client/accounts/{accountId}",
                                 "/api/web/v1/client/accounts/{accountId}/sites","/api/web/v1/client/accounts/{accountId}/sites/{siteId}",
                                 "/api/web/v1/client/accounts/{accountId}/equipment","/api/web/v1/client/accounts/{accountId}/equipment/{equipmentId}",

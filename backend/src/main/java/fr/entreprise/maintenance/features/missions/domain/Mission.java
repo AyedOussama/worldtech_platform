@@ -10,7 +10,8 @@ public record Mission(UUID missionId, UUID accountId, UUID siteId, UUID ticketId
         String title, String publicSummary, List<String> skills, Instant windowStart, Instant windowEnd,
         BigDecimal publicLatitude, BigDecimal publicLongitude, String publicLabel,
         State state, long financialRevision, long version, Instant createdAt, Instant publishedAt) {
-    public enum State { DRAFT, PUBLISHED }
+    /** Après publication : réservée (AWAITING_CONFIRMATION), confirmée (PLANNED) ou expirée sans affectation (EXPIRED). */
+    public enum State { DRAFT, PUBLISHED, AWAITING_CONFIRMATION, PLANNED, EXPIRED }
     private static final Instant MIN=Instant.parse("2000-01-01T00:00:00Z");
     private static final Instant MAX=Instant.parse("2201-01-01T00:00:00Z");
     private static final BigDecimal MIN_LATITUDE=new BigDecimal("-90"), MAX_LATITUDE=new BigDecimal("90");
@@ -26,7 +27,7 @@ public record Mission(UUID missionId, UUID accountId, UUID siteId, UUID ticketId
         publicLongitude=MissionRules.coordinate(publicLongitude,MIN_LONGITUDE,MAX_LONGITUDE);
         if(state==null) { throw MissionFailure.invalid(); }
         if((state==State.DRAFT && (financialRevision!=-1 || publishedAt!=null))
-                || (state==State.PUBLISHED && (financialRevision<0 || publishedAt==null))) { throw MissionFailure.invalid(); }
+                || (state!=State.DRAFT && (financialRevision<0 || publishedAt==null))) { throw MissionFailure.invalid(); }
     }
     public static Mission draft(UUID missionId,UUID accountId,UUID siteId,UUID ticketId,UUID contractRevisionId,
             String title,String publicSummary,List<String> skills,Instant windowStart,Instant windowEnd,
@@ -36,7 +37,8 @@ public record Mission(UUID missionId, UUID accountId, UUID siteId, UUID ticketId
     }
     public void expect(long expected) { if(expected!=version) { throw new MissionFailure(MissionFailure.Code.MISSION_VERSION_STALE); } }
     public void publishable() { if(state!=State.DRAFT) { throw MissionFailure.conflict(); } }
-    public void revisable() { if(state!=State.PUBLISHED) { throw MissionFailure.conflict(); } }
+    /** Une réservation en attente accepte une nouvelle révision (confirmation sur la version courante) ; une mission confirmée non. */
+    public void revisable() { if(state!=State.PUBLISHED && state!=State.AWAITING_CONFIRMATION) { throw MissionFailure.conflict(); } }
     public void requirePublishable(Instant now) {
         publishable();
         if(now==null || !windowEnd.isAfter(now)) { throw MissionFailure.invalid(); }
@@ -51,7 +53,7 @@ public record Mission(UUID missionId, UUID accountId, UUID siteId, UUID ticketId
         revisable();
         if(revision!=financialRevision+1) { throw MissionFailure.invalid(); }
         return new Mission(missionId,accountId,siteId,ticketId,contractRevisionId,title,publicSummary,skills,windowStart,windowEnd,
-                publicLatitude,publicLongitude,publicLabel,State.PUBLISHED,revision,version+1,createdAt,publishedAt);
+                publicLatitude,publicLongitude,publicLabel,state,revision,version+1,createdAt,publishedAt);
     }
     @Override public String toString() { return "Mission[redacted]"; }
 }

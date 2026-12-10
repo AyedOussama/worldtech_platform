@@ -33,7 +33,9 @@ public class AuthBodyLimitFilter extends OncePerRequestFilter {
         // Multipart parts must stay on the container request; the 5 MB limit is enforced by the multipart config and the domain.
         if (cvUpload) { chain.doFilter(request, response); return; }
         boolean onboarding=path.startsWith("/api/web/v1/onboarding/") || path.startsWith("/api/mobile/v1/onboarding/") || path.startsWith("/api/web/v1/admin/") || path.startsWith("/api/web/v1/client/accounts/");
-        if (!(path.startsWith("/api/web/v1/auth/") || path.startsWith("/api/mobile/v1/auth/") || onboarding)
+        // Lot 08 : les commandes technicien (candidature, confirmation) ont des corps minuscules, bornés à 4 KiB.
+        boolean technician=path.startsWith("/api/mobile/v1/technician/");
+        if (!(path.startsWith("/api/web/v1/auth/") || path.startsWith("/api/mobile/v1/auth/") || onboarding || technician)
                 || java.util.Set.of("GET", "HEAD", "OPTIONS").contains(request.getMethod())) {
             chain.doFilter(request, response); return;
         }

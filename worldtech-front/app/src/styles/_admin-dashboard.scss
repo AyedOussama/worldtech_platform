@@ -51,6 +51,27 @@ wt-admin-entry {
   .security-copy span { color: var(--wt-secondary); font-size: .8125rem; line-height: 1.5; }
   .security-arrow { color: var(--wt-muted); }
 
+  // File des candidatures : pleine largeur sous les indicateurs, une carte par mission.
+  .pending-panel { margin-bottom: 24px; }
+  .pending-refresh { display: inline-flex; align-items: center; gap: 4px; }
+  .pending-updated { color: var(--wt-muted); font-size: .8125rem; }
+  .pending-warning { margin: 12px 20px 0; color: var(--wt-error); font-size: .875rem; }
+  .pending-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; margin: 0; padding: 16px 20px 12px; list-style: none; }
+  .pending-group { display: grid; align-content: start; gap: 8px; padding: 16px; border: 1px solid var(--wt-border); border-radius: 10px; }
+  .pending-group.fresh { border-color: var(--wt-accent); box-shadow: 0 0 0 1px var(--wt-accent); }
+  .pending-mission { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 12px; }
+  .pending-copy { display: grid; gap: 2px; min-width: 0; flex: 1 1 180px; }
+  .pending-copy strong { font-weight: 500; overflow-wrap: anywhere; }
+  .pending-copy span { color: var(--wt-secondary); font-size: .875rem; }
+  .pending-action { flex: none; }
+  .pending-count { margin: 4px 0 0; color: var(--wt-muted); font-size: .8125rem; font-weight: 500; text-transform: uppercase; letter-spacing: .04em; }
+  .pending-candidates { display: grid; margin: 0; padding: 0; list-style: none; }
+  .pending-candidates li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--wt-border); font-size: .9375rem; }
+  .pending-name span { color: var(--wt-secondary); }
+  .pending-meta { display: inline-flex; align-items: center; gap: 8px; color: var(--wt-muted); font-size: .8125rem; }
+  .pending-badge { padding: 2px 8px; color: var(--wt-accent); background: var(--wt-info-surface); border-radius: 999px; font-weight: 500; }
+  .pending-more { margin: 0; padding: 0 20px 12px; color: var(--wt-secondary); font-size: .875rem; }
+
   @media (max-width: 1200px) {
     .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .dashboard-grid { grid-template-columns: 1fr; }
@@ -66,6 +87,10 @@ wt-admin-entry {
     .upcoming-copy strong { white-space: normal; }
     .security-card { grid-template-columns: 40px minmax(0, 1fr); }
     .security-arrow { display: none; }
+    .pending-list { grid-template-columns: 1fr; padding: 12px; }
+    .pending-action { width: 100%; }
+    .pending-updated { display: none; }
+    .pending-panel .panel-head { flex-wrap: nowrap; }
   }
 
   @media (prefers-reduced-motion: reduce) {

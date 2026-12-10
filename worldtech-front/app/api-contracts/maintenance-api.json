@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Maintenance API — identité, parc, contrats et tickets",
-    "version": "0.9.0",
-    "description": "Lots 03-07 backend. Sessions WEB/CSRF, mobile opaque séparé ; ADMIN actif/vérifié, preuves primaire/MFA <5 min. Comptes/parc ADMIN, contrats immuables et tickets par site autorisé, SQL avant pagination/total. CLIENT déclare même hors contrat, proposition forfaitaire HT EUR facultative, null distinct de zéro. Aucun prix publié, TVA, paiement ou facture déduit. Missions ADMIN brouillon puis publication avec rémunération obligatoire et frais facultatifs en révisions immuables ; découverte mobile TECHNICIAN ACTIVE par rayon borné, compétences et fenêtre, sans identité privée ni contact exact. Le dossier technicien exige un CV PDF privé téléversé et relu par un administrateur avant activation ; aucun antivirus n'est disponible et le téléchargement ADMIN avant scan est explicitement accepté."
+    "version": "0.11.0",
+    "description": "Lots 03-08 backend. Sessions WEB/CSRF, mobile opaque séparé ; ADMIN actif/vérifié, preuves primaire/MFA <5 min. Comptes/parc ADMIN, contrats immuables et tickets par site autorisé, SQL avant pagination/total. CLIENT déclare même hors contrat, proposition forfaitaire HT EUR facultative, null distinct de zéro. Aucun prix publié, TVA, paiement ou facture déduit. Missions ADMIN brouillon puis publication avec rémunération obligatoire et frais facultatifs en révisions immuables ; découverte mobile TECHNICIAN ACTIVE par rayon borné, compétences et fenêtre, sans identité privée ni contact exact. Le dossier technicien exige un CV PDF privé téléversé et relu par un administrateur avant activation ; aucun antivirus n'est disponible et le téléchargement ADMIN avant scan est explicitement accepté. Lot 08 : candidature TECHNICIAN liée à la révision vue, sélection ADMIN atomique (une seule affectation réservée ou confirmée par mission, délai de confirmation 1-72 h, 24 h par défaut, borné au début de la fenêtre), confirmation sur la révision courante avec conditions figées, refus, expiration et libération motivée ; la mission revient PUBLISHED si sa fenêtre n'a pas commencé, sinon EXPIRED."
   },
   "paths": {
     "/api/web/v1/admin/client-accounts/{accountId}/contracts": {
@@ -4214,6 +4214,472 @@
           }
         }
       }
+    },
+    "/api/web/v1/admin/client-accounts/{accountId}/sites/{siteId}/missions/{missionId}/applications": {
+      "get": {
+        "summary": "Lister les candidatures d'une mission",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AccountId"
+          },
+          {
+            "$ref": "#/components/parameters/SiteId"
+          },
+          {
+            "$ref": "#/components/parameters/MissionId"
+          },
+          {
+            "$ref": "#/components/parameters/ApplicationStateFilter"
+          },
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PageSize"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Candidatures du seul site autorisé",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminApplicationPageView"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/web/v1/admin/client-accounts/{accountId}/sites/{siteId}/missions/{missionId}/applications/{applicationId}/select": {
+      "post": {
+        "summary": "Sélectionner un candidat (réservation atomique)",
+        "description": "If-Match porte la version de la mission. Mission PUBLISHED, fenêtre non commencée, candidature SUBMITTED, technicien encore actif. Une réservation échue est expirée avant la sélection.",
+        "security": [
+          {
+            "SessionCookie": [],
+            "Csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AccountId"
+          },
+          {
+            "$ref": "#/components/parameters/SiteId"
+          },
+          {
+            "$ref": "#/components/parameters/MissionId"
+          },
+          {
+            "$ref": "#/components/parameters/ApplicationId"
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelectionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Affectation réservée ; ETag = nouvelle version de la mission",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentCommandView"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/web/v1/admin/client-accounts/{accountId}/sites/{siteId}/missions/{missionId}/assignments": {
+      "get": {
+        "summary": "Historique des affectations d'une mission",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AccountId"
+          },
+          {
+            "$ref": "#/components/parameters/SiteId"
+          },
+          {
+            "$ref": "#/components/parameters/MissionId"
+          },
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PageSize"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Affectations, la plus récente en premier",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAssignmentPageView"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/web/v1/admin/client-accounts/{accountId}/sites/{siteId}/missions/{missionId}/assignments/{assignmentId}/release": {
+      "post": {
+        "summary": "Libérer une affectation réservée ou confirmée",
+        "description": "Motif obligatoire. If-Match porte la version de la mission, qui revient PUBLISHED ou EXPIRED selon sa fenêtre.",
+        "security": [
+          {
+            "SessionCookie": [],
+            "Csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AccountId"
+          },
+          {
+            "$ref": "#/components/parameters/SiteId"
+          },
+          {
+            "$ref": "#/components/parameters/MissionId"
+          },
+          {
+            "$ref": "#/components/parameters/AssignmentId"
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Affectation libérée ; ETag = nouvelle version de la mission",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentCommandView"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/web/v1/admin/mission-applications/pending": {
+      "get": {
+        "summary": "File des candidatures à examiner (tableau de bord ADMIN)",
+        "description": "Candidatures SUBMITTED sur une mission encore attribuable (PUBLISHED, fenêtre non commencée), toutes missions confondues, les plus récentes d'abord. Lecture bornée aux 500 candidatures soumises les plus récentes ; truncated signale la borne atteinte. Ni montant, ni adresse, ni email ou téléphone.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PageSize"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "File ADMIN (rôle ADMIN, MFA récente)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PendingApplicationPageView"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/mobile/v1/technician/missions/{missionId}/applications": {
+      "post": {
+        "summary": "Candidater à une mission publiée",
+        "description": "Idempotent. Mission PUBLISHED dont la fenêtre n'a pas commencé ; une candidature retirée ou non retenue peut être soumise de nouveau.",
+        "security": [
+          {
+            "MobileAccess": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/MissionId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Candidature soumise",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentCommandView"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/mobile/v1/technician/missions/{missionId}/applications/withdraw": {
+      "post": {
+        "summary": "Retirer sa candidature avant sélection",
+        "security": [
+          {
+            "MobileAccess": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/MissionId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Candidature retirée",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentCommandView"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/mobile/v1/technician/applications": {
+      "get": {
+        "summary": "Mes candidatures",
+        "security": [
+          {
+            "MobileAccess": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PageSize"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Candidatures du technicien connecté",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnApplicationPageView"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/mobile/v1/technician/assignments": {
+      "get": {
+        "summary": "Mes affectations",
+        "security": [
+          {
+            "MobileAccess": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PageSize"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Affectations du technicien connecté",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnAssignmentPageView"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/mobile/v1/technician/assignments/{assignmentId}/confirm": {
+      "post": {
+        "summary": "Confirmer une affectation réservée",
+        "description": "En ligne seulement, avant l'échéance et sur la révision courante ; les conditions acceptées sont figées.",
+        "security": [
+          {
+            "MobileAccess": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AssignmentId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Affectation confirmée",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentCommandView"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/mobile/v1/technician/assignments/{assignmentId}/decline": {
+      "post": {
+        "summary": "Refuser une affectation réservée",
+        "security": [
+          {
+            "MobileAccess": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AssignmentId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Affectation refusée",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentCommandView"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4437,7 +4903,10 @@
           "type": "string",
           "enum": [
             "DRAFT",
-            "PUBLISHED"
+            "PUBLISHED",
+            "AWAITING_CONFIRMATION",
+            "PLANNED",
+            "EXPIRED"
           ]
         }
       },
@@ -4528,6 +4997,37 @@
         "schema": {
           "type": "string",
           "maxLength": 120
+        }
+      },
+      "ApplicationId": {
+        "name": "applicationId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "AssignmentId": {
+        "name": "assignmentId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "ApplicationStateFilter": {
+        "name": "state",
+        "in": "query",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "SUBMITTED",
+            "WITHDRAWN",
+            "SELECTED",
+            "NOT_SELECTED"
+          ]
         }
       }
     },
@@ -8017,7 +8517,10 @@
             "type": "string",
             "enum": [
               "DRAFT",
-              "PUBLISHED"
+              "PUBLISHED",
+              "AWAITING_CONFIRMATION",
+              "PLANNED",
+              "EXPIRED"
             ]
           }
         }
@@ -8098,7 +8601,10 @@
             "type": "string",
             "enum": [
               "DRAFT",
-              "PUBLISHED"
+              "PUBLISHED",
+              "AWAITING_CONFIRMATION",
+              "PLANNED",
+              "EXPIRED"
             ]
           },
           "financialRevision": {
@@ -8359,6 +8865,654 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "AssignmentCommandView": {
+        "type": "object",
+        "required": [
+          "resourceId",
+          "version",
+          "state"
+        ],
+        "description": "Commande ADMIN : version de la MISSION (ETag). Commande technicien : version de la candidature ou de l'affectation.",
+        "properties": {
+          "resourceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "state": {
+            "type": "string"
+          }
+        }
+      },
+      "ApplicationBody": {
+        "type": "object",
+        "required": [
+          "financialRevision"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "financialRevision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Révision des conditions vue ; 409 ASSIGNMENT_TERMS_CHANGED si elle n'est plus courante."
+          }
+        }
+      },
+      "SelectionBody": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "confirmationHours": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 72,
+            "default": 24
+          }
+        }
+      },
+      "ReleaseBody": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        }
+      },
+      "AssignmentTermsView": {
+        "type": "object",
+        "required": [
+          "revision",
+          "remuneration",
+          "currency",
+          "taxBasis",
+          "remunerationBasis",
+          "expensesBasis"
+        ],
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "remuneration": {
+            "type": "string"
+          },
+          "expenses": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "EUR"
+            ]
+          },
+          "taxBasis": {
+            "type": "string",
+            "enum": [
+              "HT"
+            ]
+          },
+          "remunerationBasis": {
+            "type": "string",
+            "enum": [
+              "FIXED"
+            ]
+          },
+          "expensesBasis": {
+            "type": "string",
+            "enum": [
+              "FIXED"
+            ]
+          }
+        }
+      },
+      "CandidateView": {
+        "type": "object",
+        "required": [
+          "userId",
+          "declaredSkills"
+        ],
+        "description": "Fiche minimale du candidat : ni email, ni téléphone, ni CV.",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firstName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "baseCity": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "declaredSkills": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "AdminApplicationView": {
+        "type": "object",
+        "required": [
+          "applicationId",
+          "technician",
+          "state",
+          "seenFinancialRevision",
+          "version",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "technician": {
+            "$ref": "#/components/schemas/CandidateView"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "SUBMITTED",
+              "WITHDRAWN",
+              "SELECTED",
+              "NOT_SELECTED"
+            ]
+          },
+          "seenFinancialRevision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AdminApplicationPageView": {
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "size"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminApplicationView"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "size": {
+            "type": "integer"
+          }
+        }
+      },
+      "AdminAssignmentView": {
+        "type": "object",
+        "required": [
+          "assignmentId",
+          "applicationId",
+          "technician",
+          "state",
+          "selectedFinancialRevision",
+          "reservedAt",
+          "expiresAt",
+          "version"
+        ],
+        "properties": {
+          "assignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "technician": {
+            "$ref": "#/components/schemas/CandidateView"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "RESERVED",
+              "CONFIRMED",
+              "DECLINED",
+              "EXPIRED",
+              "RELEASED"
+            ]
+          },
+          "selectedFinancialRevision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reservedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "acceptedTerms": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AssignmentTermsView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "releaseReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "AdminAssignmentPageView": {
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "size"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminAssignmentView"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "size": {
+            "type": "integer"
+          }
+        }
+      },
+      "TechnicianMissionView": {
+        "type": "object",
+        "required": [
+          "missionId",
+          "title",
+          "publicSummary",
+          "skills",
+          "windowStart",
+          "windowEnd",
+          "publicLatitude",
+          "publicLongitude",
+          "published"
+        ],
+        "description": "Projection publique ; aucune adresse, aucun contact, aucun compte.",
+        "properties": {
+          "missionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "publicSummary": {
+            "type": "string"
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "windowStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "windowEnd": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "publicLatitude": {
+            "type": "string"
+          },
+          "publicLongitude": {
+            "type": "string"
+          },
+          "publicLabel": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "published": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PendingMissionView": {
+        "type": "object",
+        "required": [
+          "missionId",
+          "accountId",
+          "siteId",
+          "title",
+          "windowStart",
+          "windowEnd",
+          "financialRevision"
+        ],
+        "description": "Rattachement compte/site pour ouvrir la mission ; aucun montant ni adresse.",
+        "properties": {
+          "missionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "siteId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "publicLabel": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "windowStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "windowEnd": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "financialRevision": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PendingApplicationView": {
+        "type": "object",
+        "required": [
+          "applicationId",
+          "technician",
+          "seenFinancialRevision",
+          "createdAt",
+          "mission"
+        ],
+        "properties": {
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "technician": {
+            "$ref": "#/components/schemas/CandidateView"
+          },
+          "seenFinancialRevision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mission": {
+            "$ref": "#/components/schemas/PendingMissionView"
+          }
+        }
+      },
+      "PendingApplicationPageView": {
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "truncated"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PendingApplicationView"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        }
+      },
+      "OwnApplicationView": {
+        "type": "object",
+        "required": [
+          "applicationId",
+          "state",
+          "seenFinancialRevision",
+          "createdAt",
+          "updatedAt",
+          "mission"
+        ],
+        "properties": {
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "SUBMITTED",
+              "WITHDRAWN",
+              "SELECTED",
+              "NOT_SELECTED"
+            ]
+          },
+          "seenFinancialRevision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mission": {
+            "$ref": "#/components/schemas/TechnicianMissionView"
+          },
+          "currentTerms": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AssignmentTermsView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "OwnApplicationPageView": {
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "size"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwnApplicationView"
+            }
+          },
+          "page": {
+            "type": "integer"
+          },
+          "size": {
+            "type": "integer"
+          }
+        }
+      },
+      "OwnAssignmentView": {
+        "type": "object",
+        "required": [
+          "assignmentId",
+          "state",
+          "reservedAt",
+          "expiresAt",
+          "mission"
+        ],
+        "properties": {
+          "assignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "RESERVED",
+              "CONFIRMED",
+              "DECLINED",
+              "EXPIRED",
+              "RELEASED"
+            ]
+          },
+          "reservedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "mission": {
+            "$ref": "#/components/schemas/TechnicianMissionView"
+          },
+          "currentTerms": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AssignmentTermsView"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Présentes seulement pendant la réservation."
+          },
+          "acceptedTerms": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AssignmentTermsView"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Instantané immuable après confirmation."
+          }
+        }
+      },
+      "OwnAssignmentPageView": {
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "size"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwnAssignmentView"
+            }
+          },
+          "page": {
+            "type": "integer"
+          },
+          "size": {
+            "type": "integer"
           }
         }
       }

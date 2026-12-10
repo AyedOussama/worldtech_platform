@@ -36,6 +36,8 @@
     <span class="context-count"><strong>{{ counts().all }}</strong> missions</span>
     <span>{{ counts().draft }} à publier</span>
     <span>{{ counts().published }} publiées</span>
+    @if (counts().awaiting > 0) { <span>{{ counts().awaiting }} à confirmer</span> }
+    @if (counts().planned > 0) { <span>{{ counts().planned }} planifiées</span> }
     @if (counts().expired > 0) {
       <span>{{ counts().expired }} expirées</span>
     }
@@ -62,6 +64,12 @@
         </button>
         <button type="button" class="filter" [class.active]="filter() === 'PUBLISHED'" [attr.aria-pressed]="filter() === 'PUBLISHED'" (click)="setFilter('PUBLISHED')">
           Publiées <span>{{ counts().published }}</span>
+        </button>
+        <button type="button" class="filter" [class.active]="filter() === 'AWAITING_CONFIRMATION'" [attr.aria-pressed]="filter() === 'AWAITING_CONFIRMATION'" (click)="setFilter('AWAITING_CONFIRMATION')">
+          À confirmer <span>{{ counts().awaiting }}</span>
+        </button>
+        <button type="button" class="filter" [class.active]="filter() === 'PLANNED'" [attr.aria-pressed]="filter() === 'PLANNED'" (click)="setFilter('PLANNED')">
+          Planifiées <span>{{ counts().planned }}</span>
         </button>
         <button type="button" class="filter" [class.active]="filter() === 'EXPIRED'" [attr.aria-pressed]="filter() === 'EXPIRED'" (click)="setFilter('EXPIRED')">
           Expirées <span>{{ counts().expired }}</span>
@@ -195,11 +203,15 @@
           } @else {
             <p class="draft-note">Aucune condition publiée. La mission doit être publiée pour être visible des techniciens.</p>
           }
+          @if (revisable(current.mission.state) && displayState(current.mission) !== 'EXPIRED') {
           <form class="finance-form" [formGroup]="financialForm" (ngSubmit)="submitFinancial()" novalidate>
             <div class="section-heading">
               <div>
                 <h4>@if (current.mission.state === 'DRAFT') { Publier la mission } @else { Créer une révision }</h4>
                 <p>Version attendue : {{ current.mission.version }}. Une version périmée est refusée par le serveur.</p>
+                @if (current.mission.state === 'AWAITING_CONFIRMATION') {
+                  <p>Une réservation est en cours : le technicien devra confirmer la nouvelle révision.</p>
+                }
               </div>
             </div>
             <div class="form-grid">
@@ -223,7 +235,13 @@
               @if (busy()) { <span class="form-status" role="status">Commande en cours…</span> }
             </div>
           </form>
+          } @else if (current.mission.state === 'PLANNED') {
+            <p class="draft-note">Affectation confirmée : les conditions acceptées sont figées. Un avenant n’est pas disponible dans cette version.</p>
+          }
         </section>
+
+        <wt-mission-assignments-panel id="mission-candidatures" tabindex="-1" [accountId]="accountId()" [siteId]="siteId()" [mission]="current.mission"
+          [financial]="current.financial" (changed)="assignmentChanged($event)" />
 
         <section class="history-block" aria-labelledby="history-title">
           <div class="section-heading"><div><h3 id="history-title">Historique financier</h3><p>Les versions publiées restent consultables.</p></div></div>

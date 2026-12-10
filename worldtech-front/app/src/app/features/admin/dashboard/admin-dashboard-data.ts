@@ -6,6 +6,7 @@ import { AdminDirectoryApi } from '../directory/admin-directory-api';
 import { PENDING_STATES } from '../directory/admin-directory';
 import { AdminMissionApi } from '../missions/admin-mission-api';
 import { missionDisplayState } from '../missions/mission-status';
+import type { MissionPlace } from './pending-applications';
 
 /** Mission rattachée au compte et au site qui la portent, pour l'affichage transverse. */
 export interface DashboardMission {
@@ -16,9 +17,12 @@ export interface DashboardMission {
 
 export interface MissionOverview {
   readonly draft: number;
+  /** Missions encore utiles hors brouillon : publiées, en attente de confirmation ou planifiées. */
   readonly published: number;
+  /** Réservations dont la confirmation du technicien est attendue. */
+  readonly awaiting: number;
   readonly expired: number;
-  /** Missions publiées encore actives, les plus proches d'abord. */
+  /** Missions actives, les plus proches d'abord. */
   readonly upcoming: readonly DashboardMission[];
 }
 
@@ -26,6 +30,8 @@ export interface DashboardSnapshot {
   readonly missions: MissionOverview;
   readonly technicians: { readonly pending: number; readonly approved: number };
   readonly clients: { readonly pending: number; readonly accounts: number };
+  /** Compte et site de chaque mission connue, pour nommer les missions de la file des candidatures. */
+  readonly places: ReadonlyMap<string, MissionPlace>;
 }
 
 /** Limite volontaire : le tableau de bord résume, la page Missions détaille. */
@@ -37,6 +43,7 @@ export function summarizeMissions(entries: readonly DashboardMission[], now: num
   let draft = 0;
   let published = 0;
   let expired = 0;
+  let awaiting = 0;
   const active: DashboardMission[] = [];
   for (const entry of entries) {
     const state = missionDisplayState(entry.mission, now);
@@ -44,13 +51,14 @@ export function summarizeMissions(entries: readonly DashboardMission[], now: num
     else if (state === 'EXPIRED') expired++;
     else {
       published++;
+      if (state === 'AWAITING_CONFIRMATION') awaiting++;
       active.push(entry);
     }
   }
   const upcoming = active
     .sort((a, b) => new Date(a.mission.windowStart).getTime() - new Date(b.mission.windowStart).getTime())
     .slice(0, UPCOMING_LIMIT);
-  return { draft, published, expired, upcoming };
+  return { draft, published, awaiting, expired, upcoming };
 }
 
 function countAll(groups: readonly (readonly AdmissionSummary[])[]): number {
@@ -64,13 +72,14 @@ export class AdminDashboardData {
 
   load(): Observable<DashboardSnapshot> {
     return forkJoin({
-      missions: this.missions().pipe(map((entries) => summarizeMissions(entries))),
+      entries: this.missions(),
       techniciansPending: forkJoin(PENDING_STATES.map((state) => this.directory.technicians(state))),
       techniciansApproved: this.directory.technicians('APPROVED'),
       clientsPending: forkJoin(PENDING_STATES.map((state) => this.directory.clients(state))),
       accounts: this.directory.clientAccounts(),
     }).pipe(map((result) => ({
-      missions: result.missions,
+      missions: summarizeMissions(result.entries),
+      places: new Map(result.entries.map((entry) => [entry.mission.missionId, { accountName: entry.accountName, siteName: entry.siteName }])),
       technicians: { pending: countAll(result.techniciansPending), approved: result.techniciansApproved.length },
       clients: { pending: countAll(result.clientsPending), accounts: result.accounts.total },
     })));

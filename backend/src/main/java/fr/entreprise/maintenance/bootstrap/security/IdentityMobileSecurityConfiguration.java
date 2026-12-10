@@ -64,6 +64,11 @@ public class IdentityMobileSecurityConfiguration {
                                 "/api/mobile/v1/auth/identities/google/unlink").hasAuthority("IDENTITY_READ")
                         .requestMatchers(HttpMethod.GET, "/api/mobile/v1/me").hasAuthority("IDENTITY_READ")
                         .requestMatchers(HttpMethod.GET, "/api/mobile/v1/technician/missions/nearby").hasRole("TECHNICIAN")
+                        .requestMatchers(HttpMethod.GET, "/api/mobile/v1/technician/applications","/api/mobile/v1/technician/assignments").hasRole("TECHNICIAN")
+                        .requestMatchers(HttpMethod.POST, "/api/mobile/v1/technician/missions/{missionId}/applications",
+                                "/api/mobile/v1/technician/missions/{missionId}/applications/withdraw",
+                                "/api/mobile/v1/technician/assignments/{assignmentId}/confirm",
+                                "/api/mobile/v1/technician/assignments/{assignmentId}/decline").hasRole("TECHNICIAN")
                         .requestMatchers(HttpMethod.POST,"/api/mobile/v1/onboarding/technician/register").permitAll()
                         .requestMatchers(HttpMethod.GET,"/api/mobile/v1/onboarding/technician","/api/mobile/v1/onboarding/technician/history").hasAuthority("IDENTITY_READ")
                         .requestMatchers(HttpMethod.POST,"/api/mobile/v1/onboarding/technician/start","/api/mobile/v1/onboarding/technician/profile","/api/mobile/v1/onboarding/technician/cv","/api/mobile/v1/onboarding/technician/submit").hasAuthority("IDENTITY_READ")

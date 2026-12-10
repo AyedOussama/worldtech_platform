@@ -23,6 +23,7 @@ class SessionController extends ChangeNotifier {
   Future<void>? _refreshFuture;
   String? _pendingSubmitKey;
   int? _pendingSubmitVersion;
+  final Map<String, String> _commandKeys = {};
   bool _disposed = false;
 
   SessionStatus get status => _status;
@@ -179,6 +180,117 @@ class SessionController extends ChangeNotifier {
     );
   }
 
+  Future<TechnicianActivity> loadActivity() async {
+    final results = await Future.wait<Object>([
+      _authorized(_api.myApplications),
+      _authorized(_api.myAssignments),
+    ]);
+    final activity = TechnicianActivity(
+      applications: results[0] as List<OwnApplication>,
+      assignments: results[1] as List<OwnAssignment>,
+    );
+    _settleResolvedCommands(activity);
+    return activity;
+  }
+
+  Future<CommandReceipt> applyToMission(String missionId, int revision) {
+    return _command(
+      'apply:$missionId:$revision',
+      (token, key) => _api.applyToMission(
+        accessToken: token,
+        missionId: missionId,
+        financialRevision: revision,
+        idempotencyKey: key,
+      ),
+      onSuccess: () => _settle('withdraw:$missionId'),
+    );
+  }
+
+  Future<CommandReceipt> withdrawApplication(String missionId) {
+    return _command(
+      'withdraw:$missionId',
+      (token, key) => _api.withdrawApplication(
+        accessToken: token,
+        missionId: missionId,
+        idempotencyKey: key,
+      ),
+      // Une ancienne clé de candidature rejouerait l'accusé d'avant le
+      // retrait au lieu de soumettre de nouveau.
+      onSuccess: () => _settle('apply:$missionId:'),
+    );
+  }
+
+  Future<CommandReceipt> confirmAssignment(String assignmentId, int revision) {
+    return _command(
+      'confirm:$assignmentId:$revision',
+      (token, key) => _api.confirmAssignment(
+        accessToken: token,
+        assignmentId: assignmentId,
+        financialRevision: revision,
+        idempotencyKey: key,
+      ),
+      onSuccess: () => _settle('decline:$assignmentId'),
+    );
+  }
+
+  Future<CommandReceipt> declineAssignment(String assignmentId) {
+    return _command(
+      'decline:$assignmentId',
+      (token, key) => _api.declineAssignment(
+        accessToken: token,
+        assignmentId: assignmentId,
+        idempotencyKey: key,
+      ),
+      onSuccess: () => _settle('confirm:$assignmentId:'),
+    );
+  }
+
+  /// Exécute une commande idempotente. La clé est conservée seulement quand le
+  /// résultat est inconnu (réseau, 5xx) : un nouvel essai rejoue alors la même
+  /// commande au lieu d'en créer une seconde. Toute réponse définitive
+  /// l'efface.
+  Future<T> _command<T>(
+    String target,
+    Future<T> Function(String accessToken, String idempotencyKey) run, {
+    VoidCallback? onSuccess,
+  }) async {
+    final key = _commandKeys.putIfAbsent(target, newIdempotencyKey);
+    try {
+      final result = await _authorized((token) => run(token, key));
+      _commandKeys.remove(target);
+      onSuccess?.call();
+      return result;
+    } on ApiException catch (error) {
+      final outcomeUnknown = error.isNetwork || (error.statusCode ?? 0) >= 500;
+      if (!outcomeUnknown) _commandKeys.remove(target);
+      rethrow;
+    }
+  }
+
+  void _settle(String prefix) {
+    _commandKeys.removeWhere((target, _) => target.startsWith(prefix));
+  }
+
+  /// Une commande dont l'effet est visible dans l'historique n'est plus en
+  /// suspens : sa clé ne doit pas être rejouée pour une action ultérieure.
+  void _settleResolvedCommands(TechnicianActivity activity) {
+    for (final application in activity.applications) {
+      final missionId = application.mission?.id;
+      if (missionId == null) continue;
+      if (application.state == ApplicationState.withdrawn) {
+        _settle('withdraw:$missionId');
+      } else {
+        _settle('apply:$missionId:');
+      }
+    }
+    for (final assignment in activity.assignments) {
+      if (assignment.state != AssignmentState.reserved) {
+        _settle('confirm:${assignment.id}:');
+        _settle('decline:${assignment.id}');
+      }
+    }
+  }
+
   Future<void> _bootstrapOnce() async {
     TokenBundle? stored;
     try {
@@ -287,6 +399,7 @@ class SessionController extends ChangeNotifier {
     _errorMessage = null;
     _pendingSubmitKey = null;
     _pendingSubmitVersion = null;
+    _commandKeys.clear();
     try {
       await _store.clear();
     } catch (_) {}

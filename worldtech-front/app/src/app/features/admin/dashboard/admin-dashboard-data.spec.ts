@@ -37,6 +37,6 @@ describe('summarizeMissions', () => {
   });
 
   it('renvoie un résumé vide sans mission', () => {
-    expect(summarizeMissions([], NOW)).toEqual({ draft: 0, published: 0, expired: 0, upcoming: [] });
+    expect(summarizeMissions([], NOW)).toEqual({ draft: 0, published: 0, awaiting: 0, expired: 0, upcoming: [] });
   });
 });

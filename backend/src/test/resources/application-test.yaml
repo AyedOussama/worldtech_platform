@@ -12,3 +12,6 @@ app:
     maintenance-enabled: false
     cookie-name: MAINT_TEST_SESSION
     secure-cookie: false
+  assignments:
+    # Les tests déclenchent l'expiration explicitement avec une horloge contrôlée.
+    expiry-enabled: false

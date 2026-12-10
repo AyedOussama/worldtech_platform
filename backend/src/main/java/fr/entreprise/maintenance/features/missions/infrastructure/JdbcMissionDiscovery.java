@@ -34,6 +34,8 @@ public class JdbcMissionDiscovery implements MissionDiscovery {
                 ) sk ON true
                 WHERE m.state='PUBLISHED'
                   AND m.window_end > ?
+                  -- Lot 08 : seule une mission encore candidatable (fenêtre non commencée) est proposée.
+                  AND m.window_start > ?
                   AND ST_DWithin(m.public_location, o.point, ?)
                   AND (?::timestamptz IS NULL OR m.window_start < ?)
                   AND (cardinality(?::text[]) = 0 OR EXISTS (
@@ -55,7 +57,7 @@ public class JdbcMissionDiscovery implements MissionDiscovery {
         Instant from=query.from()==null || query.from().isBefore(now) ? now : query.from();
         Timestamp to=query.to()==null?null:Timestamp.from(query.to());
         String[] skills=query.skills().stream().map(value -> value.toLowerCase(Locale.ROOT)).toArray(String[]::new);
-        return jdbc.query(SQL,JdbcMissionDiscovery::mission,query.longitude(),query.latitude(),Timestamp.from(from),query.radiusMeters(),
+        return jdbc.query(SQL,JdbcMissionDiscovery::mission,query.longitude(),query.latitude(),Timestamp.from(from),Timestamp.from(now),query.radiusMeters(),
                 to,to,skills,skills,query.afterDistanceMeters(),query.afterDistanceMeters(),
                 query.afterMissionId(),query.size()+1);
     }

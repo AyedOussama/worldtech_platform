@@ -1,6 +1,10 @@
 # Backend — documentation et état d'avancement
 
-## État courant — missions et découverte du lot 07 vérifiées localement
+## État courant — candidatures et affectations du lot 08 (backend) vérifiées localement
+
+Lot 08 backend au 09/12/2026 : candidatures, réservation ADMIN à échéance, confirmation à conditions figées, une seule affectation active garantie en base ; **351 tests Java (176 Surefire + 175 Failsafe)**. Interfaces backoffice/mobile du lot 08 non livrées.
+
+### Lot 07 — missions et découverte
 
 Lots antérieurs conservés ; missions ADMIN publiées par révisions financières immuables et découverte mobile bornée testées sur PostgreSQL/PostGIS réel : **325 tests Java (159 Surefire + 166 Failsafe)** au 03/12/2026. Rémunération HT/EUR obligatoire, frais facultatifs distincts de zéro, point public approximatif sans adresse ni contact privé. Approbation technicien avec CV PDF téléversé/relu et décision ADMIN ; antivirus (09) non livré, Google désactivé. Frontends admin/mobile présents ; aucune affectation, bucket public ou déploiement.
 
@@ -12,8 +16,9 @@ Lots antérieurs conservés ; missions ADMIN publiées par révisions financièr
 - [Contrat du lot 04](lot-04-onboarding.md), [preuves historiques](preuves/lot-04-verifications.md), [revue de menace](securite/onboarding.md).
 - [Contrat du lot 05](lot-05-comptes-parc.md), [preuves historiques](preuves/lot-05-verifications.md).
 - [Contrat et décisions du lot 06](lot-06-contrats-tickets.md), [preuves historiques](preuves/lot-06-verifications.md).
-- [Contrat et décisions du lot 07](lot-07-missions.md), [preuves courantes et limites](preuves/lot-07-verifications.md).
-- [Contrat OpenAPI 0.9.0](../openapi/maintenance-api.json).
+- [Contrat et décisions du lot 07](lot-07-missions.md), [preuves et limites](preuves/lot-07-verifications.md).
+- [Contrat et décisions du lot 08](lot-08-candidatures-affectations.md), [preuves courantes et limites](preuves/lot-08-verifications.md).
+- [Contrat OpenAPI 0.10.0](../openapi/maintenance-api.json).
 - Suite possible : **08 — candidatures et affectations**, sans démarrage automatique. Dépendance documentaire technicien (09) et réserves de production toujours ouvertes : images, staging, revue et pentest.
 
 ## Cadrage historique — lot 00

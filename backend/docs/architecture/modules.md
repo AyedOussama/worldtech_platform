@@ -94,3 +94,12 @@ Producteurs → `notifications.publicapi.BusinessEvents` pour métadonnées d'ou
 La découverte mobile utilise `identity.publicapi.ActiveTechnician`, distinct du simple statut ACTIVE : session MOBILE, email vérifié, rôle TECHNICIAN exclusif. `JdbcMissionDiscovery` borne la requête en SQL (publiée, rayon, compétences, fenêtre), trie distance/identifiant et pagine par keyset ; aucun chargement complet ni compteur global. Le point public est un `geography(Point,4326)` séparé du point privé du site.
 
 Producteurs → mêmes ports d'audit/outbox ; événements de mission métadonnées seulement. Aucun candidat, affectation ou détail privé de mission n'est ajouté avant les lots 08/10. [Contrat du lot 07](../lot-07-missions.md).
+
+## Mise en œuvre du lot 08
+
+`assignments` possède les candidatures, leur historique et les affectations. Il dépend uniquement de ports publics :
+- `missions.publicapi.MissionReservations` : verrou et autorisation de la mission, conditions courantes, changements d'état versionnés et passage en `EXPIRED`, en transaction `MANDATORY`.
+- `identity.publicapi.TechnicianEligibility` : éligibilité verrouillée `FOR SHARE`.
+- `technicians.publicapi.TechnicianDirectory` : projection candidat sans contact.
+
+`missions` ignore l'existence des candidatures ; aucun cycle n'est introduit. L'ordre des verrous est toujours mission → candidature/affectation. L'expiration passe par `AssignmentExpiry` : une transaction courte pour lire les échéances, puis une transaction par réservation. Le job planifié (`AssignmentExpiryJob`) est activable par configuration. [Contrat du lot 08](../lot-08-candidatures-affectations.md).

@@ -14,4 +14,9 @@ public interface MissionStore {
     Mission revise(UUID accountId,Mission current,MissionFinancialRevision revision,Instant now);
     List<MissionFinancialRevision> financialRevisions(UUID accountId,UUID siteId,UUID missionId,long after,int size);
     Optional<MissionFinancialRevision> currentFinancial(UUID accountId,UUID siteId,UUID missionId);
+    /** Verrou par identifiant seul, pour une commande technicien : la mission est toujours la première ligne verrouillée. */
+    Mission lockById(UUID missionId);
+    Mission find(UUID accountId,UUID siteId,UUID missionId);
+    Mission changeState(Mission current,Mission.State target,Instant now);
+    List<Mission> byIds(List<UUID> missionIds);
 }

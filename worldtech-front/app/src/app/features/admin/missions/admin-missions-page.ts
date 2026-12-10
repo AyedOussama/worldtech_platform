@@ -5,6 +5,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 import { LucidePlus, LucideRefreshCw } from '@lucide/angular';
 import { forkJoin } from 'rxjs';
 import { finalize } from 'rxjs/operators';
@@ -16,11 +17,14 @@ import type {
   SiteView,
 } from '../../../api/generated/types.gen';
 import {
+  isFinanciallyRevisable,
   matchesMissionFilter,
   missionDisplayState,
+  missionStateLabel,
   type MissionDisplayState,
   type MissionQueueFilter,
 } from './mission-status';
+import { MissionAssignmentsPanel } from './mission-assignments-panel';
 import { EmptyState } from '../../../shared/ui/empty-state';
 import { ErrorSummary, type FieldIssue } from '../../../shared/ui/error-summary';
 import { MoneyDisplay } from '../../../shared/ui/money-display';
@@ -42,7 +46,7 @@ import {
   selector: 'wt-admin-missions-page',
   imports: [
     ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule,
-    PageHeader, ErrorSummary, EmptyState, MoneyDisplay, StatusLabel, LucidePlus, LucideRefreshCw,
+    PageHeader, ErrorSummary, EmptyState, MoneyDisplay, StatusLabel, LucidePlus, LucideRefreshCw, MissionAssignmentsPanel,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-missions-page.html',
@@ -50,6 +54,8 @@ import {
 export class AdminMissionsPage {
   private readonly api = inject(AdminMissionApi);
   private readonly destroyRef = inject(DestroyRef);
+  /** Lien direct du tableau de bord (`?account=&site=&mission=`) : consommé au premier chargement. */
+  private target: MissionTarget | null = readTarget(inject(ActivatedRoute).snapshot.queryParamMap);
   private readonly issueSummary = viewChild(ErrorSummary);
 
   protected readonly accounts = signal<readonly ClientAccountView[]>([]);
@@ -74,10 +80,13 @@ export class AdminMissionsPage {
   protected readonly counts = computed(() => {
     const all = this.missions();
     const now = Date.now();
-    const draft = all.filter((mission) => missionDisplayState(mission, now) === 'DRAFT').length;
-    const published = all.filter((mission) => missionDisplayState(mission, now) === 'PUBLISHED').length;
-    const expired = all.filter((mission) => missionDisplayState(mission, now) === 'EXPIRED').length;
-    return { all: draft + published, draft, published, expired };
+    const count = (state: MissionDisplayState) => all.filter((mission) => missionDisplayState(mission, now) === state).length;
+    const draft = count('DRAFT');
+    const published = count('PUBLISHED');
+    const awaiting = count('AWAITING_CONFIRMATION');
+    const planned = count('PLANNED');
+    const expired = count('EXPIRED');
+    return { all: draft + published + awaiting + planned, draft, published, awaiting, planned, expired };
   });
   protected readonly filteredMissions = computed(() => {
     const filter = this.filter();
@@ -107,6 +116,7 @@ export class AdminMissionsPage {
   private revisionKey: string | null = null;
 
   constructor() {
+    if (this.target) this.filter.set('ALL');
     this.loadAccounts();
   }
 
@@ -146,7 +156,7 @@ export class AdminMissionsPage {
     this.loadMissions();
   }
 
-  protected selectMission(missionId: string): void {
+  protected selectMission(missionId: string, focusCandidates = false): void {
     const accountId = this.accountId();
     const siteId = this.siteId();
     if (!accountId || !siteId) return;
@@ -170,6 +180,7 @@ export class AdminMissionsPage {
           expenses: detail.financial?.expenses ?? '',
           reason: '',
         });
+        if (focusCandidates) setTimeout(() => focusCandidatesPanel());
       },
       error: (error: unknown) => {
         this.detail.set(null);
@@ -246,16 +257,35 @@ export class AdminMissionsPage {
     });
   }
 
-  protected stateLabel(state: MissionDisplayState): string {
-    return state === 'DRAFT' ? 'Brouillon' : state === 'EXPIRED' ? 'Expirée' : 'Publiée';
-  }
+  protected readonly stateLabel = missionStateLabel;
+  protected readonly revisable = isFinanciallyRevisable;
 
   protected stateTone(state: MissionDisplayState): StatusTone {
-    return state === 'DRAFT' ? 'warning' : state === 'EXPIRED' ? 'neutral' : 'success';
+    switch (state) {
+      case 'DRAFT': case 'AWAITING_CONFIRMATION': return 'warning';
+      case 'PUBLISHED': return 'info';
+      case 'PLANNED': return 'success';
+      case 'EXPIRED': return 'neutral';
+    }
   }
 
   protected nextAction(state: MissionDisplayState): string {
-    return state === 'DRAFT' ? 'À publier' : state === 'EXPIRED' ? 'Mission terminée' : 'Révision possible';
+    switch (state) {
+      case 'DRAFT': return 'À publier';
+      case 'PUBLISHED': return 'Examiner les candidatures et sélectionner un technicien';
+      case 'AWAITING_CONFIRMATION': return 'Attendre la confirmation du technicien';
+      case 'PLANNED': return 'Affectation confirmée, intervention à réaliser';
+      case 'EXPIRED': return 'Mission terminée';
+    }
+  }
+
+  /** Après une sélection ou une libération : la mission a changé de version et d'état côté serveur. */
+  protected assignmentChanged(message: string): void {
+    this.error.set('');
+    this.notice.set(message);
+    // L'état change (publiée → à confirmer, etc.) : la mission ne doit pas disparaître du filtre courant.
+    if (message) this.filter.set('ALL');
+    this.loadMissions(this.selectedId());
   }
 
   protected displayState(mission: MissionSummaryView): MissionDisplayState {
@@ -280,7 +310,7 @@ export class AdminMissionsPage {
     ).subscribe({
       next: (page) => {
         this.accounts.set(page.items);
-        const first = page.items[0];
+        const first = page.items.find((account) => account.accountId === this.target?.accountId) ?? page.items[0];
         if (first) this.selectAccount(first.accountId);
       },
       error: (error: unknown) => this.error.set(missionFailureMessage(error)),
@@ -296,7 +326,7 @@ export class AdminMissionsPage {
     ).subscribe({
       next: (page) => {
         this.sites.set(page.items);
-        const first = page.items[0];
+        const first = page.items.find((site) => site.siteId === this.target?.siteId) ?? page.items[0];
         if (first) this.selectSite(first.siteId);
       },
       error: (error: unknown) => this.error.set(missionFailureMessage(error)),
@@ -315,11 +345,13 @@ export class AdminMissionsPage {
     ).subscribe({
       next: (page) => {
         this.missions.set(page.items);
-        const preferred = preferredId ?? this.selectedId();
+        const preferred = preferredId ?? this.target?.missionId ?? this.selectedId();
+        const focusCandidates = this.target !== null && page.items.some((mission) => mission.missionId === this.target?.missionId);
+        this.target = null;
         const now = Date.now();
         const visible = page.items.filter((mission) => matchesMissionFilter(mission, this.filter(), now));
         const selected = visible.find((mission) => mission.missionId === preferred) ?? visible[0];
-        if (selected) this.selectMission(selected.missionId);
+        if (selected) this.selectMission(selected.missionId, focusCandidates);
         else this.resetMissionSelection();
       },
       error: (error: unknown) => this.error.set(missionFailureMessage(error)),
@@ -370,4 +402,25 @@ export class AdminMissionsPage {
       .map((value) => value.toString(16).padStart(2, '0'))
       .join('');
   }
+}
+
+interface MissionTarget {
+  readonly accountId: string;
+  readonly siteId: string;
+  readonly missionId: string;
+}
+
+function readTarget(params: { get(name: string): string | null }): MissionTarget | null {
+  const accountId = params.get('account');
+  const siteId = params.get('site');
+  const missionId = params.get('mission');
+  return accountId && siteId && missionId ? { accountId, siteId, missionId } : null;
+}
+
+/** Amène le panneau des candidatures à l'écran et y place le focus clavier. */
+function focusCandidatesPanel(): void {
+  const panel = document.getElementById('mission-candidatures');
+  if (!panel) return;
+  panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  panel.focus({ preventScroll: true });
 }

@@ -79,5 +79,9 @@ app:
       active-key: ${MAINT_ACTIVE_KEY_VERSION:v1}
       keys:
         v1: ${mfa_encryption_key}
+  assignments:
+    # Lot 08 : expiration des réservations échues ; la confirmation contrôle aussi l'échéance à la commande.
+    expiry-enabled: true
+    expiry-millis: 60000
   mail:
     enabled: false

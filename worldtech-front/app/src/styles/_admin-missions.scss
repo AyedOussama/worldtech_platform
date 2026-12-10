@@ -58,8 +58,8 @@ wt-admin-missions-page {
   .rail-head h2 { margin: 0 0 4px; font-size: 1rem; font-weight: 500; }
   .rail-head p { margin: 0; color: var(--wt-muted); font-size: .8125rem; }
 
-  // Contrôle segmenté : tous les filtres tiennent sur une ligne, à largeur égale.
-  .filters { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; margin: 0 16px 16px; padding: 3px; background: var(--wt-background); border: 1px solid var(--wt-border); border-radius: 8px; }
+  // Contrôle segmenté : six filtres sur deux lignes de trois, à largeur égale.
+  .filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; margin: 0 16px 16px; padding: 3px; background: var(--wt-background); border: 1px solid var(--wt-border); border-radius: 8px; }
 
   .filter {
     min-height: 32px;
@@ -221,6 +221,63 @@ wt-admin-missions-page {
   .timeline-money > span { display: inline-flex; align-items: baseline; gap: 4px; }
   .timeline-body p { margin: 6px 0 0; color: var(--wt-secondary); font-size: .875rem; }
 
+  // Lot 08 — candidatures, réservation et affectation.
+  .assignment-block { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--wt-border); }
+  .assignment-block > .feedback { margin-bottom: 16px; }
+  .assignment-card {
+    margin-bottom: 24px;
+    padding: 16px 20px;
+    background: var(--wt-background);
+    border: 1px solid var(--wt-border);
+    border-left: 3px solid var(--wt-warning);
+    border-radius: 10px;
+  }
+  .assignment-card[data-state=CONFIRMED] { border-left-color: var(--wt-success); }
+  .assignment-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+  .assignment-card-head .kicker { margin: 0 0 2px; }
+  .assignment-card-head h4 { margin: 0; font-size: 1.0625rem; font-weight: 500; }
+  .assignment-sub { margin: 2px 0 0; color: var(--wt-secondary); font-size: .8125rem; }
+  .assignment-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 20px; margin: 16px 0 0; }
+  .assignment-facts dt { color: var(--wt-muted); font-size: .75rem; }
+  .assignment-facts dd { margin: 4px 0 0; font-size: .875rem; }
+  .deadline-hint { display: block; margin-top: 2px; color: var(--wt-warning); font-size: .75rem; }
+  .assignment-warning { margin: 16px 0 0; padding: 10px 12px; color: var(--wt-warning); background: var(--wt-warning-surface); border-radius: 8px; font-size: .8125rem; }
+  .accepted-terms { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--wt-border); font-size: .875rem; }
+  .accepted-terms > span { display: inline-flex; align-items: baseline; gap: 4px; }
+  .accepted-label { color: var(--wt-secondary); font-size: .75rem; font-weight: 500; }
+  .accepted-terms.pending .accepted-label { color: var(--wt-warning); }
+  .release-form, .selection-form { margin-top: 16px; }
+  .release-form mat-form-field { width: 100%; }
+  .consequence { max-width: 72ch; margin: 0 0 12px; color: var(--wt-secondary); font-size: .875rem; line-height: 1.55; }
+  .consequence strong { color: var(--wt-text); font-weight: 500; }
+  .consequence-terms { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; margin: 0 0 12px; font-size: .875rem; }
+  .field-error { margin: 6px 0 0; color: var(--wt-error); font-size: .8125rem; }
+  .field-help { color: var(--wt-muted); font-size: .75rem; }
+  .selection-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+  .selection-fields mat-form-field { width: 240px; }
+  .danger { --mat-button-filled-container-color: var(--wt-error); --mat-button-filled-label-text-color: var(--wt-on-accent); }
+
+  .applications-head { display: flex; align-items: baseline; gap: 12px; margin: 0 0 12px; }
+  .applications-head h4 { margin: 0; font-size: .9375rem; font-weight: 500; }
+  .applications-head .count { margin-left: 4px; color: var(--wt-muted); font-weight: 400; }
+  .applications-sub { color: var(--wt-secondary); font-size: .8125rem; }
+  .assignment-block > .draft-note { margin-bottom: 12px; }
+  .application-list { margin: 0 0 24px; padding: 0; list-style: none; border: 1px solid var(--wt-border); border-radius: 10px; }
+  .application-row { padding: 14px 16px; }
+  .application-row + .application-row { border-top: 1px solid var(--wt-border); }
+  .application-row.selecting { background: var(--wt-selected); }
+  .application-main { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(0, 1.4fr) auto; gap: 12px 20px; align-items: center; }
+  .application-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .application-who strong { font-size: .9375rem; font-weight: 500; }
+  .application-who span { color: var(--wt-muted); font-size: .8125rem; }
+  .application-skills { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .skills-match { color: var(--wt-secondary); font-size: .75rem; }
+  .application-skills .chips span.match { color: var(--wt-success); background: var(--wt-success-surface); font-weight: 500; }
+  .application-skills .chips span.none { color: var(--wt-muted); background: transparent; padding-left: 0; }
+  .application-state { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .revision-seen { color: var(--wt-muted); font-size: .75rem; }
+  .revision-seen.stale { color: var(--wt-warning); }
+
   .stage-loading { display: grid; min-height: 420px; place-items: center; color: var(--wt-secondary); font-size: .9375rem; }
 
   @media (max-width: 1100px) {
@@ -242,5 +299,14 @@ wt-admin-missions-page {
     .timeline-head { flex-direction: column; gap: 2px; }
     .form-actions { align-items: flex-start; flex-direction: column; }
     .form-actions button { width: 100%; }
+    .assignment-facts,
+    .application-main { grid-template-columns: 1fr; }
+    .application-state { align-items: flex-start; }
+    .assignment-card-head { flex-direction: column; }
+    .selection-fields mat-form-field { width: 100%; }
   }
+
+  // Arrivée depuis le tableau de bord : le panneau des candidatures reçoit le focus.
+  #mission-candidatures { display: block; scroll-margin-top: 24px; }
+  #mission-candidatures:focus-visible { outline: 3px solid var(--wt-accent); outline-offset: 4px; border-radius: 8px; }
 }

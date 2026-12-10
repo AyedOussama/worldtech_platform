@@ -101,4 +101,48 @@ void main() {
 
     expect(find.text('Rechercher'), findsOneWidget);
   });
+
+  testWidgets('reservation alert and application badge do not overflow', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    for (final size in sizes) {
+      tester.view.physicalSize = size;
+      final gateway = FakeGateway()
+        ..assignments = [sampleReservation(id: 'r1'), sampleReservation()];
+      final controller = SessionController(
+        api: gateway,
+        store: MemorySessionStore(testTokens()),
+      );
+      addTearDown(controller.dispose);
+      await controller.bootstrap();
+      await controller.applyToMission(gateway.page.items.single.id, 1);
+
+      await tester.pumpWidget(
+        SessionScope(
+          controller: controller,
+          child: MaterialApp(
+            theme: AppTheme.light,
+            home: const MissionsScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('2 missions vous sont réservées'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Voir ma candidature'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.takeException(),
+        isNull,
+        reason: 'MissionsScreen with activity overflowed at $size',
+      );
+    }
+  });
 }

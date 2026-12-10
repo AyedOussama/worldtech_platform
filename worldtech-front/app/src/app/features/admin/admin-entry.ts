@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -16,7 +16,9 @@ import { finalize } from 'rxjs/operators';
 import { PageHeader } from '../../shared/ui/page-header';
 import { StatusLabel } from '../../shared/ui/status-label';
 import { AdminDashboardData, type DashboardSnapshot } from './dashboard/admin-dashboard-data';
+import { PendingApplicationsPanel } from './dashboard/pending-applications-panel';
 import { formatWindow } from './missions/mission-form';
+import { missionStateLabel } from './missions/mission-status';
 
 interface TaskItem {
   readonly label: string;
@@ -30,6 +32,7 @@ interface TaskItem {
   imports: [
     PageHeader,
     StatusLabel,
+    PendingApplicationsPanel,
     RouterLink,
     MatButtonModule,
     LucideArrowRight,
@@ -68,7 +71,7 @@ interface TaskItem {
       </a>
       <a class="metric" routerLink="/admin/missions">
         <span class="metric-head">
-          <span class="metric-label">Missions publiées</span>
+          <span class="metric-label">Missions actives</span>
           <span class="metric-icon" data-tone="success"><svg lucideCalendarClock class="wt-icon" aria-hidden="true"></svg></span>
         </span>
         <span class="metric-value tabular">{{ value(data()?.missions?.published) }}</span>
@@ -91,6 +94,8 @@ interface TaskItem {
         <span class="metric-detail">{{ plural(data()?.clients?.accounts, 'compte client validé', 'comptes clients validés') }}</span>
       </a>
     </section>
+
+    <wt-pending-applications [places]="places()" (countChange)="pendingApplications.set($event)" />
 
     <div class="dashboard-grid">
       <section class="panel dashboard-panel" aria-labelledby="upcoming-title">
@@ -115,7 +120,7 @@ interface TaskItem {
                 </span>
                 <span class="upcoming-meta">
                   <span class="upcoming-window tabular">{{ formatWindow(item.mission.windowStart, item.mission.windowEnd) }}</span>
-                  <wt-status-label label="Publiée" tone="success" />
+                  <wt-status-label [label]="stateLabel(item.mission.state)" [tone]="item.mission.state === 'AWAITING_CONFIRMATION' ? 'warning' : 'success'" />
                 </span>
               </li>
             }
@@ -165,21 +170,28 @@ export class AdminEntry {
   protected readonly data = signal<DashboardSnapshot | null>(null);
   protected readonly loading = signal(false);
   protected readonly error = signal('');
+  /** Candidatures en attente, comptées par le panneau qui se rafraîchit seul. */
+  protected readonly pendingApplications = signal(0);
+  private readonly pendingPanel = viewChild(PendingApplicationsPanel);
+  protected readonly places = computed(() => this.data()?.places ?? new Map());
   protected readonly formatWindow = formatWindow;
+  protected readonly stateLabel = missionStateLabel;
 
   protected readonly upcoming = computed(() => this.data()?.missions.upcoming ?? []);
   protected readonly expiredDetail = computed(() => {
     const expired = this.data()?.missions.expired;
-    if (expired === undefined) return 'Missions actives visibles des techniciens';
+    if (expired === undefined) return 'Publiées, réservées ou planifiées';
     return expired === 0 ? 'Aucune mission expirée' : this.plural(expired, 'mission expirée', 'missions expirées');
   });
   protected readonly tasks = computed<readonly TaskItem[]>(() => {
     const snapshot = this.data();
     if (!snapshot) return [];
     return [
+      { label: 'Candidatures de techniciens à affecter', count: this.pendingApplications(), path: '/admin/missions' },
       { label: 'Dossiers techniciens à examiner', count: snapshot.technicians.pending, path: '/admin/techniciens' },
       { label: 'Demandes d’inscription client', count: snapshot.clients.pending, path: '/admin/clients' },
       { label: 'Brouillons de mission à publier', count: snapshot.missions.draft, path: '/admin/missions' },
+      { label: 'Réservations en attente de confirmation', count: snapshot.missions.awaiting, path: '/admin/missions' },
     ].filter((task) => task.count > 0);
   });
 
@@ -188,6 +200,7 @@ export class AdminEntry {
   }
 
   protected reload(): void {
+    this.pendingPanel()?.refresh();
     this.loading.set(true);
     this.error.set('');
     this.source.load().pipe(
